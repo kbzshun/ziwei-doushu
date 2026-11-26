@@ -50,7 +50,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 `npm ci` → `npm run t
 - 依据是倪师原话 → 指出《天纪》第几集、几分几秒，对应 `docs/tianji-ziwei/entries.jsonl`；
 - 依据是其他排盘软件 → 附截图。
 
-"我觉得应该这样"没有出处的口径改动，上游一般不收（见 `CONTRIBUTING.md`）。提交信息本身按 `COMMIT_CONVENTION.md`：排盘算法改动用 `fix(engine):` 或 `feat(engine):`。
+"我觉得应该这样"没有出处的口径改动，上游一般不收（见 `CONTRIBUTING.md`）。提交信息本身按 `docs/contributing/commit-convention.md`：排盘算法改动用 `fix(engine):` 或 `feat(engine):`。
 
 ## 四、别顺手破坏的既有口径
 

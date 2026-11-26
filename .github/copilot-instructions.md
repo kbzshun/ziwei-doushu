@@ -32,8 +32,9 @@ git log --oneline upstream/main..HEAD                        # 自己比上游�
 | `scripts/regression/` | 排盘回归测试，`tsx` 直跑，无测试框架 |
 | `tools/voucher/` | 兑换码发货脚本（台账、`.local.env` 属私有，已 gitignore） |
 | `docs/tianji-ziwei/` | 倪师原话逐讲 Markdown + `entries.jsonl` |
-| `COMMIT_CONVENTION.md` | 提交信息规范，**必须遵守** |
-| `README-本地部署手册.md` | 本地 / 内网部署说明 |
+| `docs/contributing/commit-convention.md` | 提交信息规范，**必须遵守** |
+| `docs/deploy/本地部署手册.md` | 本地 / 内网部署说明 |
+| `docs/README.md` | 全仓文档索引，不确定文档放哪先看它 |
 | `.github/` | CI、issue/PR 模板、本文件、`skills/` |
 
 ## 命令
@@ -51,7 +52,7 @@ npm run build                               # 构建（Netlify 用同一套）
 
 ## 硬规则
 
-1. **提交信息照 `COMMIT_CONVENTION.md`。** 格式 `<type>(<scope>): 中文主题`，type 只用 `feat` `fix` `refactor` `perf` `docs` `test` `chore`，scope 只用 `engine` `ai` `ui` `api` `deploy` `deps` `docs` `repo`。内网代理、本机 IP、`.env.local`、私有 key 这类本地私有改动一律归 `deploy` / `deps`，与功能改动**分开提交**，便于与上游 rebase 时整条丢弃。上游同步带来的提交保留原文，不改写。
+1. **提交信息照 `docs/contributing/commit-convention.md`。** 格式 `<type>(<scope>): 中文主题`，type 只用 `feat` `fix` `refactor` `perf` `docs` `test` `chore`，scope 只用 `engine` `ai` `ui` `api` `deploy` `deps` `docs` `repo`。内网代理、本机 IP、`.env.local`、私有 key 这类本地私有改动一律归 `deploy` / `deps`，与功能改动**分开提交**，便于与上游 rebase 时整条丢弃。上游同步带来的提交保留原文，不改写。
 2. **改排盘结果必须有出处。** 口径变更要附对照证据（古籍原文、倪师原话所在集数 + 时间点、其他排盘软件结果），并在 `scripts/regression/` 加回归测试、登记进 `package.json` 的 `test` 脚本。没有出处的口径改动不收（见 `CONTRIBUTING.md`）。
 3. **流派差异不是 bug。** 辅星亮度、闰月归属、晚子时是否换日等各流派本就不同，引擎已做成可切换口径（`school-config.ts` / `school-data.ts` / `school-tables.generated.ts`），不要"顺手统一"成一种。
 4. **历法口径不能漂移**：
@@ -78,6 +79,6 @@ npm run build                               # 构建（Netlify 用同一套）
 | 合盘 / 合和 | `lib/ziwei/heming-knowledge.ts`、`app/heming/`、`app/api/heming/route.ts` |
 | 兑换码、次数、套餐不对 | `lib/claim.ts`、`lib/usage.ts`、`lib/plans.ts`、`tools/voucher/` |
 | 登录 / 权限 | `lib/auth.ts`、`app/api/auth/*` |
-| 部署起不来 | `README-本地部署手册.md`、`netlify.toml`、`.env.example` |
+| 部署起不来 | `docs/deploy/本地部署手册.md`、`netlify.toml`、`.env.example` |
 
 改动涉及 `lib/ziwei/` 或 `scripts/regression/` 时，按 `.github/skills/verify-chart-change/SKILL.md` 的清单验证。
