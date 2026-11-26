@@ -4,9 +4,11 @@ import ts from 'typescript';
 
 // Feed real byte chunks through the page's original reader callback.
 const source = readFileSync(new URL('../../app/heming/page.tsx', import.meta.url), 'utf8');
+// 切片按结构定位：从 runAnalysis 前的注释起，到组件的 return 为止。
+// 不要用某个样式变量名当锚点，页面重构改个变量名就会把测试悄悄弄红。
 const start = source.indexOf('  // 表单是否填齐');
-const end = source.indexOf('  const cardStyle =', start);
-assert.ok(start >= 0 && end > start);
+const end = source.indexOf('\n  return (', start);
+assert.ok(start >= 0 && end > start, '在 app/heming/page.tsx 里定位不到 runAnalysis 片段，锚点需要更新');
 const body = `export function makeRun(ctx) {
   const {chartA,chartB,formA,formB,generateChart,formToBirthInfo,setFormError,
     setAnalyzing,setAnalysis,setAnalysisError,setChartA,setChartB,fetch,
