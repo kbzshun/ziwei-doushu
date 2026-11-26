@@ -14,7 +14,7 @@ git fetch upstream && git log --oneline HEAD..upstream/main   # 上游多了什�
 git log --oneline upstream/main..HEAD                        # 自己比上游多了什么
 ```
 
-上游 `main` 领先 `work` 的提交不要丢（如 `a600484` 的 gender 运行时校验，同时带来 `lib/ziwei/algorithm.ts`、`lib/ziwei/patterns.ts` 的小改和 `scripts/regression/gender-validation.test.ts`）。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游。
+上游 `main` 领先 `work` 的提交不要丢。上游持续在动引擎（格局四化、真太阳时入口、十二神展示层等），合并后**排盘结果会变**，必须跑全量 `npm test`。截至 2026-11-26，上游 `main` = `a857a4f`，领先 `work` 39 个提交，`work` 领先上游 48 个。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游；`git pull` 只会从自己的 fork 拉，拉不到上游。
 
 ## 目录地图
 
