@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, REDEEM_COOKIE, readSession, readActiveRedeem, isProUser } from '@/lib/auth';
 import { clientIp, readUsage } from '@/lib/usage';
-import { PLANS } from '@/lib/plans';
+import { PLANS, planLabel } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
     pro,
     redeemed: !!redeem,
     plan: redeem?.plan ?? null,
-    planName: redeem?.plan === 'month' ? '包月' : redeem?.plan === 'forever' ? '永久' : redeem ? '包季' : null,
-    expiresAt: redeem ? redeem.iat + (redeem.days ?? 90) * 86400000 : null,
+    planName: redeem ? (planLabel(redeem.plan) ?? '专业版') : null,
+    expiresAt: redeem ? redeem.iat + (redeem.days ?? 1) * 86400000 : null,
     login: user?.login ?? null,
     ...usage,
     plans: PLANS,

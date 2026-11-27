@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { REDEEM_COOKIE, createRedeemToken, isDevProEnabled } from '@/lib/auth';
 import { getCode, markCodeUsed, kvEnabled } from '@/lib/store';
-import { planDays, planById } from '@/lib/plans';
+import { planDays, planLabel } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,9 +56,9 @@ export async function POST(req: NextRequest) {
 
   await markCodeUsed(code);
 
-  const planId = record.plan ?? 'quarter';
+  const planId = record.plan ?? 'once';
   const days = planDays(planId);
-  const res = NextResponse.json({ ok: true, kv: kvEnabled, plan: planId, days, planName: planById(planId)?.name ?? '包季' });
+  const res = NextResponse.json({ ok: true, kv: kvEnabled, plan: planId, days, planName: planLabel(planId) ?? '专业版' });
   res.cookies.set(REDEEM_COOKIE, createRedeemToken(code, planId, days), {
     httpOnly: true,
     sameSite: 'lax',

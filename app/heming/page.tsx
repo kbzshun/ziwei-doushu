@@ -678,12 +678,11 @@ export default function HemingPage() {
               style={{ border: '1px solid var(--bdr)' }}
             />
             <div className="mb-2.5 space-y-1.5 text-[13px]" style={{ color: 'var(--tx-1)' }}>
-              <div className="flex justify-between"><span>包月 · 30 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥9.9</span></div>
-              <div className="flex justify-between"><span>包季 · 90 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥19.9</span></div>
-              <div className="flex justify-between"><span>永久 · 一次买断（最划算）</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥39.9</span></div>
+              <div className="flex justify-between"><span>单次解锁 · 1 天（每日 50 次）</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥9.9</span></div>
+              <div className="flex justify-between"><span>永久会员 · 终身（每日 50 次）</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥99</span></div>
             </div>
             <p className="mb-3 text-[12px] leading-5" style={{ color: 'var(--tx-2)' }}>
-              扫码付款后备注「你的微信名 + 套餐」，核对领取兑换码并填入下方即可立即解锁（不刷新当前已填生辰）。
+              扫码付款后备注「你的微信名-单次」或「你的微信名-永久」（如 张三-永久），核对领取兑换码并填入下方即可立即解锁（不刷新当前已填生辰）。
             </p>
             <input
               value={codeInput}

@@ -79,7 +79,7 @@ export default function ClaimPage() {
         <div className="mb-2 text-[12px] font-medium" style={{ color: 'var(--tx-1)' }}>充值兑换流程</div>
         <ol className="space-y-1 text-[11.5px] leading-5" style={{ color: 'var(--tx-3)' }}>
           <li>1. 在套餐页或排盘页扫微信收款码付款（¥9.9 单次 / ¥99 永久）；</li>
-          <li>2. 付款备注写「你的微信名 + 套餐」（如 张三单次 / 张三永久）；</li>
+          <li>2. 付款备注固定格式：「你的微信名-单次」或「你的微信名-永久」（如 张三-单次 / 张三-永久）；</li>
           <li>3. 作者核对收款并绑定后，即可在本页输入备注内容领码；</li>
           <li>4. 点击「一键激活」直接开通，或复制兑换码到排盘页输入解锁。</li>
         </ol>
@@ -90,7 +90,7 @@ export default function ClaimPage() {
           value={order}
           onChange={e => setOrder(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submit()}
-          placeholder="输入付款备注的订单号，如 张三永久"
+          placeholder="输入付款备注的订单号，如 张三-永久"
           className="input-base mb-3"
         />
         <button type="button" onClick={submit} disabled={busy} className="btn-accent w-full !py-2.5 !text-[13px]">

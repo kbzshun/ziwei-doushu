@@ -19,8 +19,7 @@ const PRO_FEATURES = [
   '十二宫位逐宫深度解读',
   '大限 · 流年 · 流月 · 流日 · 流时',
   '四化飞星与格局识别',
-  '专业 AI 问答',
-  '十二宫位逐宫深度解读',
+  '专业 AI 问答（单次 / 永久每日均享 ' + PRO_DAILY_LIMIT + ' 次）',
   '双人深度合盘解读',
 ];
 
@@ -85,7 +84,7 @@ export default function PricingPage() {
                 <span className="text-[13px]" style={{ color: 'var(--tx-1)' }}>
                   {plan.name}
                   <span className="ml-1 text-[12px]" style={{ color: 'var(--tx-3)' }}>
-                    · {plan.period}
+                    · {plan.period} · 每日 {PRO_DAILY_LIMIT} 次 AI 解读
                   </span>
                 </span>
                 <span className="text-[20px] font-bold tabular-nums" style={{ color: 'var(--tx-0)' }}>
@@ -141,7 +140,7 @@ export default function PricingPage() {
           <ol className="flex-1 max-w-xs space-y-3">
             {[
               { n: '01', text: '扫左侧二维码，按套餐金额付款（¥9.9 单次 / ¥99 永久）' },
-              { n: '02', text: '付款备注：你的微信名 + 套餐（如「张三永久」）' },
+              { n: '02', text: '付款备注固定格式：「你的微信名-单次」或「你的微信名-永久」（如「张三-单次」「张三-永久」，勿带表情符号）' },
               { n: '03', text: '等候作者核对后通知你，或稍后到「领取兑换码」页自助查询' },
               { n: '04', text: '回到排盘页，点解锁 → 输入兑换码 → 立即开通' },
             ].map(step => (
@@ -178,8 +177,8 @@ export default function PricingPage() {
             a: '兑换码绑定在浏览器 Cookie 上，换设备或清缓存后重新到「领取兑换码」页输入订单号，再到排盘页输入兑换码即可重新解锁，不需要重复付费。',
           },
           {
-            q: '单次解锁有使用次数限制吗？',
-            a: '没有次数限制，7 天内可以使用全部专业版功能，每日最多生成 ' + PRO_DAILY_LIMIT + ' 次 AI 解读。',
+            q: '单次解锁与永久会员每天分别有多少次 AI 解读？',
+            a: '免费版每日限制 ' + FREE_DAILY_LIMIT + ' 次 AI 解读；单次解锁（有效期 1 天）与永久会员（终身有效）均享每日 ' + PRO_DAILY_LIMIT + ' 次 AI 解读与追问。',
           },
           {
             q: '隐私安全吗？',

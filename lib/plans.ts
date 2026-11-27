@@ -15,9 +15,9 @@ export const PLANS: Plan[] = [
     id: 'once',
     name: '单次解锁',
     price: 9.9,
-    period: '7 天',
-    days: 7,
-    desc: '解锁一周专业版，适合想先体验的用户',
+    period: '1 天',
+    days: 1,
+    desc: '解锁 1 天专业版，适合想先体验的用户',
   },
   {
     id: 'forever',
@@ -38,7 +38,7 @@ export const PRO_DAILY_LIMIT = 50;
 
 /** 兑换码解锁时长（天）：永久按 10 年计 */
 export const PLAN_DAYS: Record<string, number> = {
-  once: 7,
+  once: 1,
   forever: 3650,
 };
 
@@ -48,4 +48,16 @@ export function planById(id?: string | null): Plan | undefined {
 
 export function planDays(id?: string | null): number {
   return PLAN_DAYS[id ?? ''] ?? PLAN_DAYS.once;
+}
+
+const LEGACY_PLAN_NAMES: Record<string, string> = {
+  once: '单次解锁',
+  forever: '永久会员',
+  month: '包月',
+  quarter: '包季',
+};
+
+export function planLabel(id?: string | null): string | null {
+  if (!id) return null;
+  return planById(id)?.name ?? LEGACY_PLAN_NAMES[id] ?? '专业版';
 }

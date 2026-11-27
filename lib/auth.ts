@@ -87,6 +87,7 @@ export async function readActiveRedeem(
 ): Promise<{ code: string; iat: number; plan?: string; days?: number } | null> {
   const redeem = readRedeemToken(token);
   if (!redeem) return null;
+  if (redeem.days && Date.now() > redeem.iat + redeem.days * 86400000) return null;
   const cutoff = await getRevokeCutoff();
   if (cutoff && redeem.iat < cutoff) return null;
   // 单个码被点名停用：该码发出的凭证一律失效
