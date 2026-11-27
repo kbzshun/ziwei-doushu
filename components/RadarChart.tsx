@@ -8,14 +8,14 @@ interface RadarChartProps {
 
 /**
  * 六维雷达图（纯 SVG，无第三方库）。
- * 只做「相对强弱示意」，不做评分排行——这一点与参考站的说明一致。
+ * 只做「相对强弱示意」，不做评分排行。
  */
-export default function RadarChart({ scores, size = 240 }: RadarChartProps) {
+export default function RadarChart({ scores, size = 260 }: RadarChartProps) {
   if (scores.length < 3) return null;
 
   const cx = size / 2;
   const cy = size / 2;
-  const radius = size * 0.32;
+  const radius = size * 0.31;
   const n = scores.length;
 
   const pointAt = (index: number, ratio: number): [number, number] => {
@@ -36,13 +36,13 @@ export default function RadarChart({ scores, size = 240 }: RadarChartProps) {
             key={r}
             points={scores.map((_, i) => pointAt(i, r).join(',')).join(' ')}
             fill="none"
-            stroke="var(--bdr)"
-            strokeWidth={r === 1 ? 1.1 : 0.7}
+            stroke="var(--bdr-med)"
+            strokeWidth={r === 1 ? 1.2 : 0.8}
           />
         ))}
         {scores.map((_, i) => {
           const [x, y] = pointAt(i, 1);
-          return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--bdr)" strokeWidth={0.7} />;
+          return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--bdr-med)" strokeWidth={0.8} />;
         })}
 
         {/* 数据面 */}
@@ -50,11 +50,11 @@ export default function RadarChart({ scores, size = 240 }: RadarChartProps) {
           points={dataPoints.map(p => p.join(',')).join(' ')}
           fill="var(--ac-bg)"
           stroke="var(--ac)"
-          strokeWidth={1.6}
+          strokeWidth={1.8}
           strokeLinejoin="round"
         />
         {dataPoints.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={2.4} fill="var(--ac)" />
+          <circle key={i} cx={x} cy={y} r={3} fill="var(--ac)" />
         ))}
 
         {/* 维度标签 */}
@@ -69,18 +69,20 @@ export default function RadarChart({ scores, size = 240 }: RadarChartProps) {
                 y={ly}
                 textAnchor={anchor}
                 dominantBaseline="middle"
-                fontSize={11}
-                fill="var(--tx-2)"
+                fontSize={13}
+                fontWeight={600}
+                fill="var(--tx-0)"
               >
                 {s.label}
               </text>
               <text
                 x={lx}
-                y={ly + 13}
+                y={ly + 15}
                 textAnchor={anchor}
                 dominantBaseline="middle"
-                fontSize={9}
-                fill="var(--tx-3)"
+                fontSize={11.5}
+                fontWeight={500}
+                fill="var(--tx-2)"
               >
                 {s.value}
               </text>

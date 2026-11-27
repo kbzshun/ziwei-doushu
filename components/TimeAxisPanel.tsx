@@ -54,7 +54,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
       {/* 大限 */}
       <Row
         label="大限"
-        hint="绿框为所选大限·点击切换"
+        hint="紫框为所选大限 · 点击切换"
         axis="大限"
         color={VIEW_COLOR.daxian}
         active={rowActive('daxian')}
@@ -72,11 +72,11 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
               onClick={() => onChange({ view: 'daxian', daXianIndex: i })}
               title={`${dx.startAge}–${dx.endAge}岁 · ${dx.palaceName}`}
             >
-              <span className="block text-[9px] opacity-70">{dx.startAge}–{dx.endAge}岁</span>
-              <span className="block text-[10px] font-medium tabular-nums">
+              <span className="block text-[11px] font-medium">{dx.startAge}–{dx.endAge}岁</span>
+              <span className="block text-[12.5px] font-semibold tabular-nums">
                 {stemName}{BRANCHES[dx.palaceBranch]}
               </span>
-              <span className="block text-[9px] opacity-70">{dx.palaceName.replace('宫', '')}</span>
+              <span className="block text-[11px]">{dx.palaceName.replace('宫', '')}</span>
             </Chip>
           );
         })}
@@ -85,7 +85,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
       {/* 流年 */}
       <Row
         label="流年"
-        hint="蓝色为所选流年·点击任一年份切换"
+        hint="蓝色为所选流年 · 点击任一年份切换"
         axis="流年"
         color={VIEW_COLOR.liunian}
         active={rowActive('liunian')}
@@ -98,7 +98,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
             onClick={() => onChange({ view: 'liunian', year: y })}
             title={`${y} 年（${STEMS[((y - 4) % 10 + 10) % 10]}${BRANCHES[((y - 4) % 12 + 12) % 12]}）`}
           >
-            <span className="text-[10px] tabular-nums">{y}</span>
+            <span className="text-[12.5px] font-medium tabular-nums">{y}</span>
           </Chip>
         ))}
       </Row>
@@ -106,7 +106,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
       {/* 流月 */}
       <Row
         label="流月"
-        hint="精细到每月运势·点击切换"
+        hint="精细到每月运势 · 点击切换"
         axis="流月"
         color={VIEW_COLOR.liuyue}
         active={rowActive('liuyue')}
@@ -118,7 +118,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
             active={i + 1 === month}
             onClick={() => onChange({ view: 'liuyue', month: i + 1 })}
           >
-            <span className="text-[10px]">{m}</span>
+            <span className="text-[12.5px] font-medium">{m}</span>
           </Chip>
         ))}
       </Row>
@@ -126,7 +126,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
       {/* 流日 */}
       <Row
         label="流日"
-        hint="精细到每日·点击切换"
+        hint="精细到每日 · 点击切换"
         axis="流日"
         color={VIEW_COLOR.liuri}
         active={rowActive('liuri')}
@@ -138,7 +138,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
             active={i + 1 === day}
             onClick={() => onChange({ view: 'liuri', day: i + 1 })}
           >
-            <span className="text-[10px]">{d}</span>
+            <span className="text-[12.5px] font-medium">{d}</span>
           </Chip>
         ))}
       </Row>
@@ -146,7 +146,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
       {/* 流时 */}
       <Row
         label="流时"
-        hint="精细到时辰·点击切换"
+        hint="精细到时辰 · 点击切换"
         axis="流时"
         color={VIEW_COLOR.liushi}
         active={rowActive('liushi')}
@@ -159,7 +159,7 @@ export default function TimeAxisPanel({ chart, selection, onChange }: TimeAxisPa
             active={i === hour}
             onClick={() => onChange({ view: 'liushi', hour: i })}
           >
-            <span className="text-[10px]">{b}时</span>
+            <span className="text-[12.5px] font-medium">{b}时</span>
           </Chip>
         ))}
       </Row>
@@ -182,30 +182,28 @@ function Row({
 }) {
   return (
     <div
-      className="px-3 py-2"
+      className="px-3.5 py-2.5"
       style={{
         borderBottom: last ? 'none' : '1px solid var(--bdr)',
-        background: active ? `color-mix(in srgb, ${color} 7%, transparent)` : 'transparent',
+        background: active ? `color-mix(in srgb, ${color} 8%, transparent)` : 'transparent',
         ['--yx' as string]: color,
       }}
     >
-      <div className="mb-1.5 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2.5">
         <button
           type="button"
           onClick={onActivate}
-          className="rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wider transition-colors"
+          className="rounded-md px-2 py-0.5 text-[12.5px] font-bold tracking-wider transition-colors"
           style={{
             color,
-            fontWeight: 700,
-            background: active ? `color-mix(in srgb, ${color} 12%, transparent)` : 'transparent',
-            border: `1px solid ${active ? `color-mix(in srgb, ${color} 40%, transparent)` : 'transparent'}`,
-            opacity: active ? 1 : 0.85,
+            background: active ? `color-mix(in srgb, ${color} 14%, transparent)` : 'transparent',
+            border: `1px solid ${active ? `color-mix(in srgb, ${color} 45%, transparent)` : 'transparent'}`,
           }}
           title={`切到${axis}`}
         >
           {label}
         </button>
-        <span className="text-[9px]" style={{ color: 'var(--tx-3)' }}>{hint}</span>
+        <span className="text-[11.5px]" style={{ color: 'var(--tx-2)' }}>{hint}</span>
       </div>
       <div className="flex gap-1.5 overflow-x-auto pb-1">{children}</div>
     </div>
@@ -224,9 +222,6 @@ function Chip({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
 
-  // 选中项可能在横向滚动区外（如 100 年流年）。
-  // 只调整所在行的 scrollLeft，不用 scrollIntoView——后者会连带滚动外层左栏，
-  // 把顶部的运限 tab 顶出屏幕。
   useEffect(() => {
     if (!active) return;
     const el = ref.current;
@@ -243,19 +238,20 @@ function Chip({
       type="button"
       onClick={onClick}
       title={title}
-      className="flex-none rounded-lg px-2.5 py-1 text-center transition-all"
+      className="flex-none rounded-lg px-3 py-1.5 text-center transition-all"
       style={{
         background: active
-          ? 'color-mix(in srgb, var(--yx) 12%, transparent)'
-          : 'var(--glass-bg-2)',
+          ? 'color-mix(in srgb, var(--yx) 14%, transparent)'
+          : 'var(--bg-1)',
         border: `1px solid ${
           active
             ? 'var(--yx)'
             : current
-              ? 'color-mix(in srgb, var(--yx) 45%, transparent)'
-              : 'var(--bdr)'
+              ? 'color-mix(in srgb, var(--yx) 50%, transparent)'
+              : 'var(--bdr-med)'
         }`,
-        color: active ? 'var(--yx)' : 'var(--tx-2)',
+        color: active ? 'var(--yx)' : 'var(--tx-1)',
+        fontWeight: active ? 600 : 500,
       }}
     >
       {children}

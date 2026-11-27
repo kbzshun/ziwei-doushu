@@ -90,7 +90,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
   const errors = {
     year: !form.year ? '请选择出生年份'
-      : y < 1900 || y > 2026 ? '年份范围：1900–2026'
+      : y < 1900 || y > 2060 ? '年份范围：1900–2060'
       : '',
     month: !form.month ? '请选择月份' : '',
     day: !form.day ? '请选择日期'
@@ -106,7 +106,6 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     form.unknownTime || (!!form.clockHour && !!form.clockMinute),
     true, // 性别有默认值
   ];
-  const completedSteps = steps.filter(Boolean).length;
 
   // ─── Summary chip：全部必填完成后显示 ───────────────────
   const showSummary = steps[0] && steps[2] && !hasError;
@@ -142,37 +141,31 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     onSubmit(formToBirthInfo(form));
   };
 
-  // ─── 样式变量 ────────────────────────────────────────────
-  const bg = isDark ? 'rgba(8,16,40,0.85)' : 'rgba(255,255,255,0.92)';
-  const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(79,91,213,0.18)';
-  // 暗色模式标签提亮：从 rgba(74,112,144,1) → rgba(180,200,225,0.9)
-  const labelClr = isDark ? 'rgba(180,200,225,0.9)' : 'rgba(35,38,47,0.65)';
-  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,1)';
-  const inputBorder = isDark ? 'rgba(255,255,255,0.18)' : 'var(--bdr-med)';
-  // 输入文字提亮：从 #c8d8f0 → #e8eef8
-  const inputClr = isDark ? '#e8eef8' : '#14161C';
-  const focusBorder = isDark ? 'rgba(212,168,67,0.5)' : 'rgba(79,91,213,0.55)';
-  const errorClr = isDark ? '#f87171' : '#dc2626';
-  const panelBg = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(79,91,213,0.05)';
-  const panelBorder = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(79,91,213,0.18)';
-  const goldText = isDark ? '#d4a843' : '#3B48B8';
-  const summaryBg = isDark ? 'rgba(37,99,235,0.12)' : 'rgba(37,99,235,0.07)';
-  const summaryBorder = isDark ? 'rgba(37,99,235,0.35)' : 'rgba(37,99,235,0.25)';
-  const summaryClr = isDark ? 'rgba(147,197,253,0.9)' : 'rgba(37,99,235,0.85)';
+  const labelStyle: React.CSSProperties = {
+    display: 'block',
+    fontSize: '13.5px',
+    fontWeight: 600,
+    color: 'var(--tx-0)',
+    marginBottom: '8px',
+    letterSpacing: '0.02em',
+  };
 
-  const inputStyle = {
-    background: inputBg,
-    border: `1px solid ${inputBorder}`,
-    color: inputClr,
-    borderRadius: '14px',
-    padding: '10px 14px',
-    fontSize: '13px',
+  const inputStyle: React.CSSProperties = {
+    background: 'var(--bg-card)',
+    border: '1px solid var(--bdr-med)',
+    color: 'var(--tx-0)',
+    borderRadius: '10px',
+    padding: '10px 13px',
+    fontSize: '14.5px',
     width: '100%',
     outline: 'none',
-    transition: 'border-color 0.2s',
-  } as React.CSSProperties;
+    transition: 'border-color 0.2s, box-shadow 0.2s',
+  };
 
-  const errorInputStyle = { ...inputStyle, borderColor: errorClr };
+  const errorInputStyle: React.CSSProperties = {
+    ...inputStyle,
+    borderColor: 'var(--ji)',
+  };
 
   function FieldError({ msg }: { msg: string }) {
     return (
@@ -183,7 +176,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -4, height: 0 }}
             transition={{ duration: 0.18 }}
-            style={{ color: errorClr, fontSize: '11px', marginTop: '4px' }}
+            style={{ color: 'var(--ji)', fontSize: '12px', marginTop: '5px', fontWeight: 500 }}
           >
             ✕ {msg}
           </motion.p>
@@ -197,46 +190,54 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
   return (
     <motion.form
       onSubmit={handleSubmit}
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      style={{ background: bg, border: `1px solid ${border}`, borderRadius: '24px', padding: '28px', backdropFilter: 'blur(20px)' }}
+      transition={{ duration: 0.35 }}
     >
       {/* 标题 */}
-      <h3 style={{ color: goldText, fontSize: '12px', letterSpacing: '0.4em', textAlign: 'center', marginBottom: '20px', fontWeight: 500 }}>
-        ── 输入生辰八字 ──
+      <h3
+        style={{
+          color: 'var(--ac)',
+          fontSize: '14px',
+          letterSpacing: '0.25em',
+          textAlign: 'center',
+          marginBottom: '16px',
+          fontWeight: 600,
+        }}
+      >
+        输入生辰信息
       </h3>
 
       {/* ── 进度条 ── */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '22px' }}>
         {steps.map((done, i) => (
           <motion.div
             key={i}
-            animate={{ background: done ? (isDark ? '#d4a843' : '#4F5BD5') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(79,91,213,0.15)') }}
-            transition={{ duration: 0.3 }}
-            style={{ flex: 1, height: '2px', borderRadius: '2px' }}
+            animate={{ background: done ? 'var(--ac)' : 'var(--bdr-med)' }}
+            transition={{ duration: 0.25 }}
+            style={{ flex: 1, height: '3px', borderRadius: '3px' }}
           />
         ))}
       </div>
 
       {/* ── 姓名 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>姓名（可选）</label>
+      <div style={{ marginBottom: '18px' }}>
+        <label style={labelStyle}>姓名（可选）</label>
         <input
           type="text"
-          placeholder="请输入姓名"
+          placeholder="请输入姓名，方便后续查看历史命盘"
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
           style={inputStyle}
-          onFocus={e => { e.target.style.borderColor = focusBorder; }}
-          onBlur={e => { e.target.style.borderColor = inputBorder; }}
+          onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 3px var(--ac-bg)'; }}
+          onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
         />
       </div>
 
       {/* ── 出生日期 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生日期（公历）</label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+      <div style={{ marginBottom: '18px' }}>
+        <label style={labelStyle}>出生日期（公历）</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
           <div>
             <select
               value={form.year}
@@ -245,8 +246,8 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               required
             >
               <option value="">年份</option>
-              {Array.from({ length: 127 }, (_, i) => 2026 - i).map(yr => (
-                <option key={yr} value={String(yr)}>{yr}</option>
+              {Array.from({ length: 161 }, (_, i) => 2060 - i).map(yr => (
+                <option key={yr} value={String(yr)}>{yr} 年</option>
               ))}
             </select>
             <FieldError msg={showErr('year') ? errors.year : ''} />
@@ -283,15 +284,15 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       </div>
 
       {/* ── 出生地点 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生地点（用于真太阳时校正）</label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+      <div style={{ marginBottom: '18px' }}>
+        <label style={labelStyle}>出生地点（用于真太阳时校正）</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <select
             value={form.province}
             onChange={e => handleProvince(e.target.value)}
             style={inputStyle}
-            onFocus={e => { e.target.style.borderColor = focusBorder; }}
-            onBlur={e => { e.target.style.borderColor = inputBorder; }}
+            onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 3px var(--ac-bg)'; }}
+            onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
           >
             <option value="">省份 / 直辖市</option>
             {PROVINCES.map(p => (
@@ -302,9 +303,9 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             value={form.city}
             onChange={e => handleCity(e.target.value)}
             disabled={!form.province}
-            style={{ ...inputStyle, opacity: form.province ? 1 : 0.45 }}
-            onFocus={e => { e.target.style.borderColor = focusBorder; }}
-            onBlur={e => { e.target.style.borderColor = inputBorder; }}
+            style={{ ...inputStyle, opacity: form.province ? 1 : 0.55 }}
+            onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 3px var(--ac-bg)'; }}
+            onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
           >
             <option value="">{form.province ? '城市' : '先选省份'}</option>
             {cityList.map(c => (
@@ -319,7 +320,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(180,210,235,0.85)' : 'rgba(35,38,47,0.55)', marginTop: '5px' }}
+              style={{ fontSize: '12px', color: 'var(--tx-2)', marginTop: '6px' }}
             >
               {form.city || '（请选择城市）'} · 经度 {form.longitude.toFixed(1)}°E · 时差 {offsetMin > 0 ? '+' : ''}{offsetMin} 分钟
             </motion.p>
@@ -329,19 +330,29 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(35,38,47,0.5)', marginTop: '5px' }}
+              style={{ fontSize: '12px', color: 'var(--tx-2)', marginTop: '6px' }}
             >
-              * 倪海厦批命用真太阳时，建议填写出生地以自动校正时辰
+              * 倪海厦批命采用真太阳时，建议填写出生地以自动校正时辰
             </motion.p>
           )}
         </AnimatePresence>
       </div>
 
       {/* ── 出生时间 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生时间（北京时间）</label>
-        <div style={{ borderRadius: '14px', padding: '12px', background: panelBg, border: `1px solid ${panelBorder}`, opacity: form.unknownTime ? 0.45 : 1, pointerEvents: form.unknownTime ? 'none' : 'auto', transition: 'opacity 0.2s' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+      <div style={{ marginBottom: '18px' }}>
+        <label style={labelStyle}>出生时间（北京时间）</label>
+        <div
+          style={{
+            borderRadius: '12px',
+            padding: '14px',
+            background: 'var(--bg-1)',
+            border: '1px solid var(--bdr-med)',
+            opacity: form.unknownTime ? 0.5 : 1,
+            pointerEvents: form.unknownTime ? 'none' : 'auto',
+            transition: 'opacity 0.2s',
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
             <select
               value={form.clockHour}
               onChange={e => setForm({ ...form, clockHour: e.target.value })}
@@ -363,53 +374,61 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
           {/* 真太阳时结果 */}
           <div style={{ textAlign: 'center', padding: '4px 0' }}>
-            <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(35,38,47,0.55)' }}>真太阳时 → </span>
-            <span style={{ fontSize: '15px', color: goldText, fontWeight: 600, letterSpacing: '0.08em' }}>
+            <span style={{ fontSize: '13px', color: 'var(--tx-1)' }}>真太阳时 → </span>
+            <span style={{ fontSize: '17px', color: 'var(--ac)', fontWeight: 700, letterSpacing: '0.08em' }}>
               {SHICHEN_NAMES[branch]}时
             </span>
             {shichenInfo && (
-              <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(35,38,47,0.55)', marginLeft: '4px' }}>
+              <span style={{ fontSize: '12.5px', color: 'var(--tx-2)', marginLeft: '6px' }}>
                 （{shichenInfo.range}）
               </span>
             )}
           </div>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '8px', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '10px', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={form.unknownTime}
             onChange={e => setForm({ ...form, unknownTime: e.target.checked })}
-            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ width: '16px', height: '16px', accentColor: 'var(--ac)', cursor: 'pointer' }}
           />
-          <span style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(35,38,47,0.5)' }}>
+          <span style={{ fontSize: '13px', color: 'var(--tx-2)' }}>
             不知道出生时间，以子时（23:00–01:00）起盘
           </span>
         </label>
       </div>
 
       {/* ── 性别 ── */}
-      <div style={{ marginBottom: '20px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>性别</label>
+      <div style={{ marginBottom: '22px' }}>
+        <label style={labelStyle}>性别</label>
         <div style={{ display: 'flex', gap: '10px' }}>
           {(['male', 'female'] as const).map(g => {
             const active = form.gender === g;
             const isMale = g === 'male';
-            const accent = isMale ? '37,99,235' : '225,29,72';
+            const activeColor = isMale
+              ? (isDark ? '#93C5FD' : '#1D4ED8')
+              : (isDark ? '#FDA4AF' : '#BE123C');
+            const activeBg = isMale
+              ? (isDark ? 'rgba(59,130,246,0.18)' : 'rgba(29,78,216,0.08)')
+              : (isDark ? 'rgba(244,63,94,0.18)' : 'rgba(190,18,60,0.08)');
+            const activeBdr = isMale
+              ? (isDark ? 'rgba(96,165,250,0.55)' : 'rgba(29,78,216,0.45)')
+              : (isDark ? 'rgba(251,113,133,0.55)' : 'rgba(190,18,60,0.45)');
             return (
               <motion.button
                 key={g}
                 type="button"
                 onClick={() => setForm({ ...form, gender: g })}
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.98 }}
                 style={{
                   flex: 1,
                   padding: '11px',
-                  borderRadius: '14px',
-                  fontSize: '13px',
-                  fontWeight: 500,
-                  border: `1px solid ${active ? `rgba(${accent},0.6)` : inputBorder}`,
-                  background: active ? `rgba(${accent},0.08)` : inputBg,
-                  color: active ? `rgba(${accent},0.9)` : (isDark ? 'rgba(190,205,225,0.7)' : 'rgba(35,38,47,0.55)'),
+                  borderRadius: '10px',
+                  fontSize: '14.5px',
+                  fontWeight: active ? 600 : 500,
+                  border: `1px solid ${active ? activeBdr : 'var(--bdr-med)'}`,
+                  background: active ? activeBg : 'var(--bg-card)',
+                  color: active ? activeColor : 'var(--tx-1)',
                   transition: 'all 0.2s',
                   cursor: 'pointer',
                 }}
@@ -426,21 +445,23 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         {showSummary && (
           <motion.div
             initial={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
-            animate={{ opacity: 1, y: 0, height: 'auto', marginBottom: 12 }}
+            animate={{ opacity: 1, y: 0, height: 'auto', marginBottom: 14 }}
             exit={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
           >
-            <div style={{
-              background: summaryBg,
-              border: `1px solid ${summaryBorder}`,
-              borderRadius: '12px',
-              padding: '9px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}>
-              <span style={{ fontSize: '12px', color: summaryClr }}>✓</span>
-              <span style={{ fontSize: '11px', color: summaryClr, letterSpacing: '0.03em', flex: 1 }}>
+            <div
+              style={{
+                background: 'var(--ac-bg)',
+                border: '1px solid var(--ac-bdr)',
+                borderRadius: '10px',
+                padding: '10px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span style={{ fontSize: '14px', color: 'var(--ac)', fontWeight: 700 }}>✓</span>
+              <span style={{ fontSize: '13.5px', color: 'var(--tx-0)', fontWeight: 500, flex: 1 }}>
                 {summaryText}
               </span>
             </div>
@@ -449,41 +470,41 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       </AnimatePresence>
 
       {/* ── 提交按钮 ── */}
-      {!hideSubmit && <motion.button
-        type="submit"
-        disabled={loading}
-        whileHover={loading ? {} : { scale: 1.01 }}
-        whileTap={loading ? {} : { scale: 0.98 }}
-        style={{
-          width: '100%',
-          padding: '14px',
-          borderRadius: '16px',
-          fontSize: '13px',
-          fontWeight: 600,
-          letterSpacing: '0.15em',
-          border: 'none',
-          cursor: loading ? 'not-allowed' : 'pointer',
-          background: loading
-            ? (isDark ? 'rgba(212,168,67,0.15)' : 'rgba(79,91,213,0.12)')
-            : (isDark
-              ? 'linear-gradient(135deg, rgba(180,130,40,0.9), rgba(240,200,80,0.9))'
-              : 'linear-gradient(135deg, #4F5BD5, #3B48B8)'),
-          color: loading ? (isDark ? 'rgba(212,168,67,0.4)' : 'rgba(79,91,213,0.35)') : (isDark ? '#08080a' : '#FFFFFF'),
-          boxShadow: loading ? 'none' : (isDark ? '0 4px 20px rgba(212,168,67,0.2)' : '0 4px 16px rgba(140,100,20,0.25)'),
-          transition: 'all 0.2s',
-        }}
-      >
-        {loading ? (
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <motion.span
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-              style={{ display: 'inline-block', width: '12px', height: '12px', border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%' }}
-            />
-            紫微起盘中…
-          </span>
-        ) : '立即起盘 · 解命运密码'}
-      </motion.button>}
+      {!hideSubmit && (
+        <motion.button
+          type="submit"
+          disabled={loading}
+          whileHover={loading ? {} : { scale: 1.008 }}
+          whileTap={loading ? {} : { scale: 0.985 }}
+          style={{
+            width: '100%',
+            padding: '14px',
+            borderRadius: '12px',
+            fontSize: '15px',
+            fontWeight: 600,
+            letterSpacing: '0.1em',
+            border: 'none',
+            cursor: loading ? 'not-allowed' : 'pointer',
+            background: loading
+              ? 'var(--ac-bg)'
+              : 'linear-gradient(135deg, var(--ac-hi), var(--ac))',
+            color: loading ? 'var(--ac)' : '#FFFFFF',
+            boxShadow: loading ? 'none' : 'var(--sh-sm)',
+            transition: 'all 0.2s',
+          }}
+        >
+          {loading ? (
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <motion.span
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                style={{ display: 'inline-block', width: '14px', height: '14px', border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%' }}
+              />
+              紫微起盘中…
+            </span>
+          ) : '立即起盘 · 解命运密码'}
+        </motion.button>
+      )}
     </motion.form>
   );
 }

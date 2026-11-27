@@ -42,20 +42,10 @@ const BRANCH_SVG_POS: Record<number, [number, number]> = {
 };
 
 // 十二地支对应方位：四正用「正X方」，其余用「A偏B」的国标表述
-// 子=正北方 丑=北偏东 寅=东偏北 卯=正东方 辰=东偏南 巳=南偏东
-// 午=正南方 未=南偏西 申=西偏南 酉=正西方 戌=西偏北 亥=北偏西
 const BRANCH_DIRECTION = [
   '正北方', '北偏东', '东偏北', '正东方', '东偏南', '南偏东',
   '正南方', '南偏西', '西偏南', '正西方', '西偏北', '北偏西',
 ];
-
-// 绕盘面顺时针排列（用于三方四正四边形排序）
-const CLOCKWISE_INDEX: Record<number, number> = {
-  5: 0, 6: 1, 7: 2, 8: 3,
-  9: 4, 10: 5,
-  11: 6, 0: 7, 1: 8, 2: 9,
-  3: 10, 4: 11,
-};
 
 /** 三方四正：本宫 + 对宫 + 两个三合宫 */
 function getSanFangSiZheng(branch: number): [number, number, number, number] {
@@ -96,25 +86,25 @@ export default function ChartBoard({
 
   return (
     <div className="w-full select-none">
-      <div className="relative" style={{ padding: '16px 18px' }}>
+      <div className="chart-board-wrap">
         {/* 外圈方位标注 */}
         {ANIMATION_ORDER.map(branch => {
           const [row, col] = BRANCH_GRID_POS[branch];
           const style: React.CSSProperties = {
             position: 'absolute',
-            fontSize: 9,
-            letterSpacing: '0.08em',
-            color: 'var(--tx-3)',
-            opacity: 0.75,
+            fontSize: 11,
+            fontWeight: 500,
+            letterSpacing: '0.06em',
+            color: 'var(--tx-2)',
             lineHeight: 1,
             whiteSpace: 'nowrap',
           };
           if (row === 1) {
-            style.top = 4;
+            style.top = 5;
             style.left = `${(col - 0.5) * 25}%`;
             style.transform = 'translateX(-50%)';
           } else if (row === 4) {
-            style.bottom = 4;
+            style.bottom = 5;
             style.left = `${(col - 0.5) * 25}%`;
             style.transform = 'translateX(-50%)';
           } else if (col === 1) {
@@ -140,8 +130,8 @@ export default function ChartBoard({
             gridTemplateColumns: 'repeat(4, 1fr)',
             gridTemplateRows: 'repeat(4, auto)',
             gap: '1px',
-            background: 'var(--bdr)',
-            border: '1px solid var(--bdr)',
+            background: 'var(--bdr-med)',
+            border: '1px solid var(--bdr-med)',
             boxShadow: 'var(--sh-md)',
           }}
         >
@@ -150,7 +140,7 @@ export default function ChartBoard({
             const palace = palaceMap[branch];
             if (!palace) return null;
             return (
-              <div key={branch} style={{ gridRow: row, gridColumn: col, background: 'var(--bg-0)' }}>
+              <div key={branch} style={{ gridRow: row, gridColumn: col, background: 'var(--bg-card)' }}>
                 <PalaceCell
                   palace={palace}
                   onClick={() => handlePalaceClick(branch)}
@@ -159,7 +149,7 @@ export default function ChartBoard({
                   isSanFang={!!(sanFangSet?.has(branch) && selectedBranch !== branch)}
                   isYunxian={yunxianBranch === branch}
                   nameOverride={nameOverrides?.[branch]}
-                  delay={i * 0.04}
+                  delay={i * 0.03}
                   overlayStarSiHua={overlayData}
                   overlayLabel={overlayLabel}
                   onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, view)}
@@ -168,39 +158,43 @@ export default function ChartBoard({
             );
           })}
 
-          {/* 中央信息区（可点击 → 命宫） */}
-        <motion.button
-          type="button"
-          onClick={() => (onResetSelection ? onResetSelection() : mingPalace && onPalaceSelect?.(mingPalace))}
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.99 }}
-          title="点中宫复位：清除选中宫位与连线"
-          aria-label="点中宫复位：清除选中宫位与连线"
-            className="flex flex-col items-center justify-center p-4 gap-3 cursor-pointer"
+          {/* 中央信息区（可点击 → 复位本命） */}
+          <motion.button
+            type="button"
+            onClick={() => (onResetSelection ? onResetSelection() : mingPalace && onPalaceSelect?.(mingPalace))}
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            title="点中宫复位：清除选中宫位与连线"
+            aria-label="点中宫复位：清除选中宫位与连线"
+            className="palace-center-tile flex flex-col items-center justify-center p-4 gap-3 cursor-pointer"
             style={{
               gridRow: '2 / 4',
               gridColumn: '2 / 4',
-              background: 'var(--bg-0)',
+              background: 'var(--bg-card)',
               border: 'none',
               color: 'inherit',
               borderRadius: 0,
             }}
           >
             <div
-              className="text-5xl select-none leading-none"
-              style={{ color: 'var(--tx-3)', opacity: 0.18 }}
+              className="text-4xl select-none leading-none"
+              style={{ color: 'var(--ac)', opacity: 0.25 }}
             >
               ☯
             </div>
 
-            <div className="text-center space-y-1">
-              <div className="text-[9px] tracking-[0.3em] font-medium" style={{ color: 'var(--tx-2)' }}>
+            <div className="text-center space-y-1.5">
+              <div className="text-[12px] tracking-[0.26em] font-semibold" style={{ color: 'var(--ac)' }}>
                 紫微斗数
               </div>
-              <div className="text-[10px] space-y-0.5" style={{ color: 'var(--tx-3)' }}>
-                <div>命宫 <span style={{ color: 'var(--tx-1)' }}>{BRANCHES[chart.mingGongBranch]}</span></div>
-                <div>身宫 <span style={{ color: 'var(--tx-2)' }}>{BRANCHES[chart.shenGongBranch]}</span></div>
-                <div className="text-[9px]" style={{ color: 'var(--tx-2)' }}>{chart.wuxingJuName}</div>
+              <div className="text-[13px] space-y-0.5" style={{ color: 'var(--tx-2)' }}>
+                <div>
+                  命宫 <span className="font-semibold" style={{ color: 'var(--tx-0)' }}>{BRANCHES[chart.mingGongBranch]}</span>
+                </div>
+                <div>
+                  身宫 <span className="font-medium" style={{ color: 'var(--tx-1)' }}>{BRANCHES[chart.shenGongBranch]}</span>
+                </div>
+                <div className="text-[12px] font-medium" style={{ color: 'var(--tx-1)' }}>{chart.wuxingJuName}</div>
               </div>
             </div>
 
@@ -209,26 +203,25 @@ export default function ChartBoard({
               if (!dx) return null;
               return (
                 <div
-                  className="rounded-lg px-3 py-1.5 text-center"
-                  style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr)' }}
+                  className="rounded-lg px-3.5 py-2 text-center"
+                  style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr-med)' }}
                 >
-                  <div className="text-[8px] tracking-wider" style={{ color: 'var(--tx-3)' }}>当前大限</div>
-                  <div className="text-[12px] font-medium tabular-nums" style={{ color: 'var(--tx-1)' }}>
+                  <div className="text-[11px] font-medium" style={{ color: 'var(--tx-2)' }}>当前大限</div>
+                  <div className="text-[15px] font-bold tabular-nums mt-0.5" style={{ color: 'var(--tx-0)' }}>
                     {dx.startAge}–{dx.endAge}岁
                   </div>
-                  <div className="text-[9px]" style={{ color: 'var(--tx-3)' }}>{dx.palaceName}</div>
+                  <div className="text-[12px] font-medium" style={{ color: 'var(--ac)' }}>{dx.palaceName}</div>
                 </div>
               );
             })()}
 
-            <div className="text-[8px] text-center leading-relaxed font-mono" style={{ color: 'var(--tx-3)' }}>
+            <div className="text-[11.5px] text-center leading-relaxed font-mono" style={{ color: 'var(--tx-2)' }}>
               {chart.lunarInfo.lunarYear}·{chart.lunarInfo.isLeapMonth ? '闰' : ''}
               {chart.lunarInfo.lunarMonth}·{chart.lunarInfo.lunarDay}
             </div>
           </motion.button>
 
           {/* ── 三方四正 SVG 连线 ── */}
-          {/* 运限连线：本命命宫 → 运限命宫，以及运限命宫自己的三方四正 */}
           {yunxianBranch !== null && (
             <svg
               className="pointer-events-none"
@@ -241,10 +234,9 @@ export default function ChartBoard({
                 const P = BRANCH_SVG_POS;
                 const [self, opposite, san1, san2] = getSanFangSiZheng(yunxianBranch);
                 const quad = [self, san1, san2];
-                const stroke = 'var(--tx-3)';
+                const stroke = 'var(--yx-daxian)';
                 return (
                   <>
-                    {/* 本命命宫 → 运限命宫 */}
                     {yunxianBranch !== chart.mingGongBranch && (
                       <line
                         x1={`${P[chart.mingGongBranch][0]}%`}
@@ -252,20 +244,18 @@ export default function ChartBoard({
                         x2={`${P[self][0]}%`}
                         y2={`${P[self][1]}%`}
                         stroke={stroke}
-                        strokeWidth="1.2"
+                        strokeWidth="1.4"
                         strokeDasharray="5,4"
-                        opacity="0.45"
+                        opacity="0.55"
                       />
                     )}
 
-                    {/* 运限命宫 ↔ 对宫 */}
                     <line
                       x1={`${P[self][0]}%`} y1={`${P[self][1]}%`}
                       x2={`${P[opposite][0]}%`} y2={`${P[opposite][1]}%`}
-                      stroke={stroke} strokeWidth="1.1" strokeDasharray="4,4" opacity="0.4"
+                      stroke={stroke} strokeWidth="1.2" strokeDasharray="4,4" opacity="0.45"
                     />
 
-                    {/* 三方三角形：本宫 → 三合1 → 三合2 → 本宫 */}
                     {[0, 1, 2].map(i => {
                       const a = P[quad[i]];
                       const b = P[quad[(i + 1) % 3]];
@@ -274,7 +264,7 @@ export default function ChartBoard({
                           key={i}
                           x1={`${a[0]}%`} y1={`${a[1]}%`}
                           x2={`${b[0]}%`} y2={`${b[1]}%`}
-                          stroke={stroke} strokeWidth="1.1" strokeDasharray="4,4" opacity="0.4"
+                          stroke={stroke} strokeWidth="1.2" strokeDasharray="4,4" opacity="0.45"
                         />
                       );
                     })}
@@ -282,8 +272,8 @@ export default function ChartBoard({
                     {[self, opposite, san1, san2].map((br, i) => (
                       <circle
                         key={br}
-                        cx={`${P[br][0]}%`} cy={`${P[br][1]}%`} r={i === 0 ? 3 : 2.2}
-                        fill={stroke} opacity={i === 0 ? 0.75 : 0.4}
+                        cx={`${P[br][0]}%`} cy={`${P[br][1]}%`} r={i === 0 ? 3.5 : 2.5}
+                        fill={stroke} opacity={i === 0 ? 0.85 : 0.45}
                       />
                     ))}
                   </>
@@ -299,7 +289,7 @@ export default function ChartBoard({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.25 }}
                 className="pointer-events-none"
                 style={{ position: 'absolute', inset: 0, zIndex: 20 }}
               >
@@ -310,21 +300,21 @@ export default function ChartBoard({
                     const p2 = BRANCH_SVG_POS[sanFangBranches[2]];
                     const p3 = BRANCH_SVG_POS[sanFangBranches[3]];
                     const dash = '6,5';
-                    const stroke = 'rgba(96,165,250,0.55)';
-                    const sw = '1.5';
+                    const stroke = 'var(--ac)';
+                    const sw = '1.8';
                     return (
                       <>
                         <line x1={`${p0[0]}%`} y1={`${p0[1]}%`} x2={`${p1[0]}%`} y2={`${p1[1]}%`}
-                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />
+                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" opacity="0.65" />
                         <line x1={`${p0[0]}%`} y1={`${p0[1]}%`} x2={`${p2[0]}%`} y2={`${p2[1]}%`}
-                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />
+                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" opacity="0.65" />
                         <line x1={`${p2[0]}%`} y1={`${p2[1]}%`} x2={`${p3[0]}%`} y2={`${p3[1]}%`}
-                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />
+                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" opacity="0.65" />
                         <line x1={`${p3[0]}%`} y1={`${p3[1]}%`} x2={`${p0[0]}%`} y2={`${p0[1]}%`}
-                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />
+                          stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" opacity="0.65" />
                         {[p0, p1, p2, p3].map((p, i) => (
-                          <circle key={i} cx={`${p[0]}%`} cy={`${p[1]}%`} r="3"
-                            fill={i === 0 ? 'rgba(96,165,250,0.8)' : 'rgba(96,165,250,0.45)'} />
+                          <circle key={i} cx={`${p[0]}%`} cy={`${p[1]}%`} r={i === 0 ? 4 : 3}
+                            fill={stroke} opacity={i === 0 ? 0.9 : 0.55} />
                         ))}
                       </>
                     );
@@ -337,17 +327,20 @@ export default function ChartBoard({
       </div>
 
       {/* 图例 */}
-      <div className="mt-1 flex items-center justify-center gap-2 text-[9px] flex-wrap">
+      <div className="mt-1.5 flex items-center justify-center gap-2 text-[12px] flex-wrap">
         {[
-          { h: '化禄', c: 'text-emerald-500 border-emerald-500/30' },
-          { h: '化权', c: 'text-blue-500 border-blue-500/30' },
-          { h: '化科', c: 'text-yellow-500 border-yellow-500/30' },
-          { h: '化忌', c: 'text-red-500 border-red-500/30' },
-        ].map(({ h, c }) => (
-          <span key={h} className={`border px-1.5 py-0.5 rounded-full font-medium ${c}`}>{h}</span>
+          { h: '化禄', cls: 'badge-lu' },
+          { h: '化权', cls: 'badge-quan' },
+          { h: '化科', cls: 'badge-ke' },
+          { h: '化忌', cls: 'badge-ji' },
+        ].map(({ h, cls }) => (
+          <span key={h} className={`rounded-full px-2.5 py-0.5 font-semibold ${cls}`}>{h}</span>
         ))}
-        <span className="px-1.5 py-0.5 rounded-full" style={{ color: 'var(--tx-3)', border: '1px solid var(--bdr)' }}>
-          点击宫位看三方四正 · 中宫看命宫
+        <span
+          className="px-2.5 py-0.5 rounded-full font-medium"
+          style={{ color: 'var(--tx-2)', border: '1px solid var(--bdr-med)', background: 'var(--bg-card)' }}
+        >
+          点击宫位看三方四正 · 中宫复位
         </span>
       </div>
     </div>

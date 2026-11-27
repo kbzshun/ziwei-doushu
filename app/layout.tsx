@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('ziwei-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.setAttribute('data-theme','light');}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var p=localStorage.getItem('ziwei-palette');var t=localStorage.getItem('ziwei-theme');if(p==='indigo'||p==='warm'||p==='teal'||p==='night'){document.documentElement.setAttribute('data-palette',p);document.documentElement.setAttribute('data-theme',p==='night'?'dark':'light');}else if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-palette','night');}else{document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-palette','indigo');}}catch(e){}})();` }} />
       </head>
       <body className="min-h-screen">
         <ThemeProvider>

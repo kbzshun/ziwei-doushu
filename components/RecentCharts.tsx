@@ -32,12 +32,12 @@ export default function RecentCharts({ items, onLoad, onRename, onDelete, onClea
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex w-full items-center gap-2 px-4 py-3 text-left"
+        className="flex w-full items-center gap-2.5 px-5 py-3.5 text-left"
       >
-        <span className="eyebrow">最近命盘</span>
+        <span className="eyebrow !text-[13px]">最近命盘</span>
         <span className="chip">{items.length}</span>
-        <span className="ml-auto text-[10px]" style={{ color: 'var(--tx-3)' }}>
-          {open ? '收起' : '展开'}
+        <span className="ml-auto text-[13px] font-medium" style={{ color: 'var(--tx-2)' }}>
+          {open ? '收起 ▲' : '展开 ▼'}
         </span>
       </button>
 
@@ -50,7 +50,7 @@ export default function RecentCharts({ items, onLoad, onRename, onDelete, onClea
               return (
                 <li
                   key={item.id}
-                  className="flex items-center gap-2 px-4 py-2.5"
+                  className="flex items-center gap-2 px-5 py-3"
                   style={{ borderBottom: '1px solid var(--bdr)' }}
                 >
                   {isEditing ? (
@@ -59,7 +59,7 @@ export default function RecentCharts({ items, onLoad, onRename, onDelete, onClea
                       value={draft}
                       onChange={e => setDraft(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && submitRename(item.id)}
-                      className="input-base !py-1.5 !text-[11px]"
+                      className="input-base !py-1.5 !text-[13.5px]"
                     />
                   ) : (
                     <button
@@ -68,34 +68,34 @@ export default function RecentCharts({ items, onLoad, onRename, onDelete, onClea
                       className="min-w-0 flex-1 text-left"
                       title="载入这张命盘"
                     >
-                      <div className="truncate text-[12px] font-medium" style={{ color: 'var(--tx-1)' }}>
+                      <div className="truncate text-[14.5px] font-semibold" style={{ color: 'var(--tx-0)' }}>
                         {item.name}
                       </div>
-                      <div className="truncate text-[9px]" style={{ color: 'var(--tx-3)' }}>
+                      <div className="truncate text-[12.5px] mt-0.5" style={{ color: 'var(--tx-2)' }}>
                         {b.year}-{b.month}-{b.day} {BRANCHES[b.hour]}时 · {b.gender === 'male' ? '男' : '女'}
                       </div>
                     </button>
                   )}
 
-                  <div className="flex flex-none items-center gap-1">
+                  <div className="flex flex-none items-center gap-1.5">
                     {isEditing ? (
                       <>
-                        <button type="button" onClick={() => submitRename(item.id)} className="btn-glass !px-2 !py-1 !text-[10px]">保存</button>
-                        <button type="button" onClick={() => setEditingId(null)} className="btn-glass !px-2 !py-1 !text-[10px]">取消</button>
+                        <button type="button" onClick={() => submitRename(item.id)} className="btn-glass !px-2.5 !py-1 !text-[12px]">保存</button>
+                        <button type="button" onClick={() => setEditingId(null)} className="btn-glass !px-2.5 !py-1 !text-[12px]">取消</button>
                       </>
                     ) : (
                       <>
                         <button
                           type="button"
                           onClick={() => { setEditingId(item.id); setDraft(item.name); }}
-                          className="btn-glass !px-2 !py-1 !text-[10px]"
+                          className="btn-glass !px-2.5 !py-1 !text-[12px]"
                         >
                           改名
                         </button>
                         <button
                           type="button"
                           onClick={() => onDelete(item.id)}
-                          className="btn-glass !px-2 !py-1 !text-[10px]"
+                          className="btn-glass !px-2.5 !py-1 !text-[12px]"
                           style={{ color: 'var(--ji)' }}
                         >
                           删除
@@ -108,14 +108,14 @@ export default function RecentCharts({ items, onLoad, onRename, onDelete, onClea
             })}
           </ul>
 
-          <div className="flex items-center justify-between px-4 py-2">
-            <span className="text-[9px]" style={{ color: 'var(--tx-3)' }}>
+          <div className="flex items-center justify-between px-5 py-2.5">
+            <span className="text-[12px]" style={{ color: 'var(--tx-2)' }}>
               仅保存在本机浏览器，换设备不同步
             </span>
             <button
               type="button"
               onClick={() => { if (window.confirm('确定要清空全部命盘记录吗？此操作不可撤销。')) onClear(); }}
-              className="btn-glass !px-2 !py-1 !text-[10px]"
+              className="btn-glass !px-2.5 !py-1 !text-[12px]"
               style={{ color: 'var(--ji)' }}
             >
               清空全部
