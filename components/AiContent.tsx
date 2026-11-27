@@ -10,18 +10,16 @@ interface AiContentProps {
 }
 
 /**
- * AI 解读正文渲染（三级视觉层次清晰区分）：
- * 1. `**【小标题】**` → 章节大标题 + 底部细分割线
- * 2. `盘面依据：...` → 浅灰胶囊「盘面依据」+ 辅助说明文字
- * 3. `白话解读：...` → 独立圆角浅色卡片 + 实心主题胶囊「白话解读」+ 深色加粗正文
+ * AI 解读正文渲染：
+ * - `**【小标题】**` → 章节标题 + 底部分割线
+ * - `盘面依据：...` / `白话解读：...` → 各自独立成行，保持一致的干净正文排版
  */
 export default function AiContent({ text, streaming, size = 'sm' }: AiContentProps) {
   const blocks = parseAiMarkdown(text);
   const body = size === 'md' ? 'text-[15.5px] leading-[1.85]' : 'text-[14.5px] leading-[1.8]';
-  const basisBody = size === 'md' ? 'text-[14px] leading-[1.75]' : 'text-[13.5px] leading-[1.7]';
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {blocks.map((block, i) => {
         if (block.kind === 'blank') return <div key={i} className="h-1.5" />;
 
@@ -60,53 +58,27 @@ export default function AiContent({ text, streaming, size = 'sm' }: AiContentPro
 
         if (block.kind === 'basis') {
           return (
-            <div key={i} className={`mt-2 ${basisBody}`} style={{ color: 'var(--tx-2)' }}>
-              <span
-                className="mr-2 inline-flex items-center rounded px-1.5 py-0.5 text-[11.5px] font-semibold align-baseline"
-                style={{
-                  background: 'var(--bg-1)',
-                  border: '1px solid var(--bdr-med)',
-                  color: 'var(--tx-1)',
-                }}
-              >
-                盘面依据
-              </span>
+            <p key={i} className={body} style={{ color: 'var(--tx-1)' }}>
+              <span>盘面依据：</span>
               {block.spans.map((s, j) =>
                 s.bold
                   ? <strong key={j} className="font-semibold" style={{ color: 'var(--tx-0)' }}>{s.text}</strong>
                   : <span key={j}>{s.text}</span>,
               )}
-            </div>
+            </p>
           );
         }
 
         if (block.kind === 'plain') {
           return (
-            <div
-              key={i}
-              className={`mt-1.5 mb-3 rounded-xl px-4 py-3 ${body}`}
-              style={{
-                background: 'var(--ac-bg)',
-                border: '1px solid var(--ac-bdr)',
-                color: 'var(--tx-0)',
-                fontWeight: 500,
-              }}
-            >
-              <span
-                className="mr-2 inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-bold tracking-wide align-baseline"
-                style={{
-                  background: 'var(--ac)',
-                  color: '#FFFFFF',
-                }}
-              >
-                白话解读
-              </span>
+            <p key={i} className={body} style={{ color: 'var(--tx-1)' }}>
+              <span>白话解读：</span>
               {block.spans.map((s, j) =>
                 s.bold
-                  ? <strong key={j} className="font-bold" style={{ color: 'var(--tx-0)' }}>{s.text}</strong>
+                  ? <strong key={j} className="font-semibold" style={{ color: 'var(--tx-0)' }}>{s.text}</strong>
                   : <span key={j}>{s.text}</span>,
               )}
-            </div>
+            </p>
           );
         }
 

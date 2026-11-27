@@ -177,16 +177,16 @@ function ReportAiText({ text }: { text: string }) {
         }
         if (block.kind === 'basis') {
           return (
-            <p key={i} style={{ color: '#444' }}>
-              <strong>盘面依据：</strong>
+            <p key={i}>
+              盘面依据：
               {block.spans.map((s, j) => (s.bold ? <strong key={j}>{s.text}</strong> : <span key={j}>{s.text}</span>))}
             </p>
           );
         }
         if (block.kind === 'plain') {
           return (
-            <p key={i} style={{ background: '#f5f6fb', padding: '2mm 3mm', borderRadius: '2mm' }}>
-              <strong>白话解读：</strong>
+            <p key={i}>
+              白话解读：
               {block.spans.map((s, j) => (s.bold ? <strong key={j}>{s.text}</strong> : <span key={j}>{s.text}</span>))}
             </p>
           );
