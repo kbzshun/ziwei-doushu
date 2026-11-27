@@ -12,7 +12,7 @@
 # 首次使用：在 tools/voucher/.local.env 中写入 ADMIN_TOKEN=你的token（可同时设置 BASE_URL）。
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-https://ouranic.cn}"
+BASE_URL="${BASE_URL:-https://frolicking-bublanina-f4c147.netlify.app}"
 # 从本地文件读取密钥（该文件已在 .gitignore 中，不会进仓库）
 CONF_FILE="$(dirname "$0")/.local.env"
 if [ -f "$CONF_FILE" ]; then

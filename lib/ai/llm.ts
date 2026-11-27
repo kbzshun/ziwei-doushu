@@ -8,7 +8,7 @@
  * 这里用 undici ProxyAgent 显式走代理；代理 URL 缺协议前缀时自动补 http://，
  * socks 协议不支持则退回直连。
  */
-import { fetch as undiciFetch, ProxyAgent, type Dispatcher } from 'undici';
+import { undiciFetch, getProxyDispatcher } from '../http-proxy';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -29,52 +29,6 @@ export function resolveProvider() {
     baseUrl: 'https://api.deepseek.com',
     model: 'deepseek-chat',
   };
-}
-
-/** 目标主机是否命中 no_proxy */
-function isNoProxyHost(host: string): boolean {
-  const list = (process.env.no_proxy || process.env.NO_PROXY || '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return list.some((item) => host === item || host.endsWith('.' + item) || host.endsWith(item));
-}
-
-/** 规范化代理 URL：补协议、丢弃不支持的 socks */
-function normalizeProxyUrl(raw: string): string | null {
-  let url = raw.trim();
-  if (!url) return null;
-  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(url)) url = 'http://' + url; // 缺前缀自动补
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol.startsWith('socks')) return null; // undici 不支持 socks，退回直连
-    return parsed.toString();
-  } catch {
-    return null; // 无法解析的代理变量，忽略而不是让进程崩溃
-  }
-}
-
-let cachedDispatcher: Dispatcher | undefined | null = null;
-function getProxyDispatcher(targetUrl: string): Dispatcher | undefined {
-  if (cachedDispatcher !== null) return cachedDispatcher ?? undefined;
-  let dispatcher: Dispatcher | undefined;
-  try {
-    const target = new URL(targetUrl);
-    if (!isNoProxyHost(target.hostname)) {
-      const raw =
-        (target.protocol === 'http:'
-          ? process.env.http_proxy || process.env.HTTP_PROXY
-          : process.env.https_proxy || process.env.HTTPS_PROXY) || '';
-      const proxyUrl = normalizeProxyUrl(raw);
-      if (proxyUrl) {
-        dispatcher = new ProxyAgent({ uri: proxyUrl });
-      }
-    }
-  } catch {
-    dispatcher = undefined;
-  }
-  cachedDispatcher = dispatcher ?? null;
-  return dispatcher;
 }
 
 /**

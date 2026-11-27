@@ -5,6 +5,8 @@
  * 只用 fetch 调 Upstash REST，不引入依赖。
  */
 
+import { proxyFetch } from './http-proxy';
+
 const URL_ENV = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN_ENV = process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -22,7 +24,7 @@ async function cmd(args: (string | number)[]): Promise<unknown> {
     throw new Error('UPSTASH_REDIS_REST_URL 带上了端口，请改用 REST API 里那条 https 地址');
   }
 
-  const res = await fetch(`${base}/${args.map(a => encodeURIComponent(String(a))).join('/')}`, {
+  const res = await proxyFetch(`${base}/${args.map(a => encodeURIComponent(String(a))).join('/')}`, {
     headers: { Authorization: `Bearer ${(TOKEN_ENV ?? '').trim()}` },
     cache: 'no-store',
   });
