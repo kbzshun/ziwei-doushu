@@ -17,6 +17,7 @@ export type AiBlock =
   | { kind: 'section'; title: string }
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
   | { kind: 'bullet'; spans: InlineSpan[]; num?: string }
+  | { kind: 'basis'; spans: InlineSpan[] }
   | { kind: 'plain'; spans: InlineSpan[] }
   | { kind: 'text'; spans: InlineSpan[] }
   | { kind: 'blank' };
@@ -33,6 +34,7 @@ function splitInline(line: string): InlineSpan[] {
 }
 
 const PLAIN_PREFIX_RE = /^(?:[-*·]\s+|\d+[.、]\s+)?(?:\*\*)?白话解读(?:\*\*)?[：:—–-]+\s*(.*)$/;
+const BASIS_PREFIX_RE = /^(?:[-*·]\s+|\d+[.、]\s+)?(?:\*\*)?盘面依据(?:\*\*)?[：:—–-]+\s*(.*)$/;
 const INLINE_PLAIN_SPLIT_RE = /\s*(?=(?:\*\*)?白话解读(?:\*\*)?[：:—–-]+)/;
 
 function pushContentLine(trimmed: string, blocks: AiBlock[]): void {
@@ -53,6 +55,16 @@ function pushContentLine(trimmed: string, blocks: AiBlock[]): void {
     const body = plainMatch[1]?.trim() ?? '';
     if (body) {
       blocks.push({ kind: 'plain', spans: splitInline(body) });
+    }
+    return;
+  }
+
+  // 独立「盘面依据」行
+  const basisMatch = trimmed.match(BASIS_PREFIX_RE);
+  if (basisMatch) {
+    const body = basisMatch[1]?.trim() ?? '';
+    if (body) {
+      blocks.push({ kind: 'basis', spans: splitInline(body) });
     }
     return;
   }

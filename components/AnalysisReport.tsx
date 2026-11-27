@@ -175,9 +175,17 @@ function ReportAiText({ text }: { text: string }) {
         if (block.kind === 'heading') {
           return <p key={i}><strong>{block.text}</strong></p>;
         }
+        if (block.kind === 'basis') {
+          return (
+            <p key={i} style={{ color: '#444' }}>
+              <strong>盘面依据：</strong>
+              {block.spans.map((s, j) => (s.bold ? <strong key={j}>{s.text}</strong> : <span key={j}>{s.text}</span>))}
+            </p>
+          );
+        }
         if (block.kind === 'plain') {
           return (
-            <p key={i} style={{ paddingLeft: '3mm', borderLeft: '2px solid #4338ca' }}>
+            <p key={i} style={{ background: '#f5f6fb', padding: '2mm 3mm', borderRadius: '2mm' }}>
               <strong>白话解读：</strong>
               {block.spans.map((s, j) => (s.bold ? <strong key={j}>{s.text}</strong> : <span key={j}>{s.text}</span>))}
             </p>
