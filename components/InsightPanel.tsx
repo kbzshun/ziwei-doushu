@@ -1403,13 +1403,26 @@ export default function InsightPanel({ insight, chart, selectedPalace, onExport,
         <div className="absolute inset-0 z-40 flex items-center justify-center p-4"
           style={{ background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)' }}>
           <div className="card-glass w-full max-w-sm p-6">
-            <div className="mb-1.5 text-[17px] font-bold" style={{ color: 'var(--tx-0)' }}>升级专业版</div>
+            <div className="mb-1.5 text-[17px] font-bold" style={{ color: 'var(--tx-0)' }}>✦ 专业版</div>
             <p className="mb-4 text-[13.5px] leading-6" style={{ color: 'var(--tx-1)' }}>
-              十二宫位、运限（大限/流年/流月/流日/流时）、四化飞星与双人深度合盘为专业版功能（900 字+ 详批，每日 50 次）。
-              免费可查看：排盘、命格总览、财运、事业、感情、性格、健康与自由问答。
+              命盘星曜各有其时，吉凶流转皆有迹可循。专业版为你拨开岁月的迷雾，逐宫推演、大限流年一一道来。
             </p>
+            <ul className="mb-5 space-y-2">
+              {[
+                '十二宫位深度推演',
+                '大限 · 流年 · 流月 · 流日运限分析',
+                '四化飞星 · 格局识别',
+                '双人深度合盘解读',
+                '专业 AI 问答',
+              ].map(f => (
+                <li key={f} className="flex items-center gap-2 text-[13px]" style={{ color: 'var(--tx-1)' }}>
+                  <span style={{ color: 'var(--ac)' }}>✓</span>
+                  {f}
+                </li>
+              ))}
+            </ul>
             {devProAllowed && (
-              <div className="mb-3.5 rounded-xl p-3 flex items-center justify-between gap-2"
+              <div className="mb-4 rounded-xl p-3 flex items-center justify-between gap-2"
                 style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)' }}>
                 <span className="text-[12.5px] font-medium" style={{ color: 'var(--tx-0)' }}>
                   本地调试：一键体验全部专业版内容
@@ -1424,41 +1437,34 @@ export default function InsightPanel({ insight, chart, selectedPalace, onExport,
                 </button>
               </div>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/redeem-qr-v2.png" alt="微信收款码"
-              className="mx-auto mb-3.5 w-44 rounded-lg"
-              style={{ border: '1px solid var(--bdr)' }} />
-            <div className="mb-2.5 space-y-1.5 text-[13px]" style={{ color: 'var(--tx-1)' }}>
-              <div className="flex justify-between"><span>包月 · 30 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥9.9</span></div>
-              <div className="flex justify-between"><span>包季 · 90 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥19.9</span></div>
-              <div className="flex justify-between"><span>永久 · 一次买断（最划算）</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥39.9</span></div>
-            </div>
-            <p className="mb-3 text-[12px] leading-5" style={{ color: 'var(--tx-2)' }}>
-              扫码付款（金额按上面套餐），备注写「你的微信名 + 套餐」（如 张三包月）。作者核对后会通知你领取。
-              填入下方即可解锁，同一浏览器有效期 90 天。
-            </p>
-            <input
-              value={codeInput}
-              onChange={e => setCodeInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && submitCode()}
-              placeholder="输入兑换码，如 ZW-7K3F9"
-              className="input-base mb-2.5 !py-2 !text-[13.5px]"
-            />
-            {codeMsg && (
-              <p className="mb-2 text-[12px] font-medium" style={{ color: 'var(--ji)' }}>{codeMsg}</p>
-            )}
-            <div className="mb-3 text-center text-[12px]" style={{ color: 'var(--tx-2)' }}>
-              <a href="/pricing" className="underline">查看套餐详情</a> · <a href="/claim" className="underline">已付款，去领取兑换码</a>
+            {/* 已有兑换码：折叠输入 */}
+            <div className="mb-4">
+              <input
+                value={codeInput}
+                onChange={e => setCodeInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && submitCode()}
+                placeholder="已有兑换码？输入后点解锁"
+                className="input-base !py-2 !text-[13.5px]"
+              />
+              {codeMsg && (
+                <p className="mt-1.5 text-[12px] font-medium" style={{ color: 'var(--ji)' }}>{codeMsg}</p>
+              )}
             </div>
             <div className="flex gap-2">
-              <button type="button" className="btn-accent flex-1 !py-2.5 !text-[13.5px]"
-                disabled={codeBusy} onClick={submitCode}>
-                {codeBusy ? '核销中…' : '解锁'}
-              </button>
-              <button type="button" className="btn-glass !py-2.5 !text-[13.5px]"
-                onClick={dismissUpsell}>
-                稍后
-              </button>
+              <a href="/pricing" className="btn-accent flex-1 !py-2.5 !text-center !text-[13.5px]" style={{ textDecoration: 'none' }}>
+                去开通 →
+              </a>
+              {codeInput.trim() ? (
+                <button type="button" className="btn-glass !py-2.5 !text-[13.5px]"
+                  disabled={codeBusy} onClick={submitCode}>
+                  {codeBusy ? '核销中…' : '解锁'}
+                </button>
+              ) : (
+                <button type="button" className="btn-glass !py-2.5 !text-[13.5px]"
+                  onClick={dismissUpsell}>
+                  稍后
+                </button>
+              )}
             </div>
           </div>
         </div>

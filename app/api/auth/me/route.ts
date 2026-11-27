@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     avatar: user?.avatar ?? null,
     redeemed: !!redeem,
     plan: redeem?.plan ?? null,
-    planName: redeem?.plan === 'month' ? '包月' : redeem?.plan === 'forever' ? '永久' : redeem ? '包季' : null,
+    planName: redeem?.plan === 'forever' ? '永久会员' : redeem?.plan === 'once' ? '单次解锁' : redeem ? '专业版' : null,
     expiresAt: redeem ? redeem.iat + (redeem.days ?? 90) * 86400000 : null,
     pro: isProUser(user?.login) || !!redeem,
     devProAllowed: isDevProEnabled(),

@@ -136,8 +136,17 @@ function StartScreen({
               双人合盘
             </Link>
           </div>
-          <div className="overflow-x-auto">
-            <ThemeSwitcher compact />
+          <div className="flex items-center gap-3">
+            <Link
+              href="/pricing"
+              className="btn-accent !py-1.5 !px-3 !text-[13px]"
+              style={{ textDecoration: 'none' }}
+            >
+              ✦ 解锁专业版
+            </Link>
+            <div className="overflow-x-auto">
+              <ThemeSwitcher compact />
+            </div>
           </div>
         </div>
       </header>

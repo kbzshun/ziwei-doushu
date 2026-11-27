@@ -6,13 +6,29 @@ export interface Plan {
   period: string;
   days: number | null;
   desc: string;
+  badge?: string;
   highlight?: boolean;
 }
 
 export const PLANS: Plan[] = [
-  { id: 'month',   name: '包月',  price: 9.9,  period: '30 天',  days: 30,   desc: '先试一个月，随时可停' },
-  { id: 'quarter', name: '包季',  price: 19.9, period: '90 天',  days: 90,   desc: '相当于每月 ¥6.6' },
-  { id: 'forever', name: '永久',  price: 39.9, period: '一次性', days: null, desc: '一次买断，长期可用，最划算', highlight: true },
+  {
+    id: 'once',
+    name: '单次解锁',
+    price: 9.9,
+    period: '7 天',
+    days: 7,
+    desc: '解锁一周专业版，适合想先体验的用户',
+  },
+  {
+    id: 'forever',
+    name: '永久会员',
+    price: 99,
+    period: '终身',
+    days: null,
+    desc: '一次买断，长期使用，最划算',
+    badge: '最受欢迎',
+    highlight: true,
+  },
 ];
 
 /** 免费用户每天可生成的 AI 解读次数 */
@@ -22,8 +38,7 @@ export const PRO_DAILY_LIMIT = 50;
 
 /** 兑换码解锁时长（天）：永久按 10 年计 */
 export const PLAN_DAYS: Record<string, number> = {
-  month: 30,
-  quarter: 90,
+  once: 7,
   forever: 3650,
 };
 
@@ -32,5 +47,5 @@ export function planById(id?: string | null): Plan | undefined {
 }
 
 export function planDays(id?: string | null): number {
-  return PLAN_DAYS[id ?? ''] ?? PLAN_DAYS.quarter;
+  return PLAN_DAYS[id ?? ''] ?? PLAN_DAYS.once;
 }
