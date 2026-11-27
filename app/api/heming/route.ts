@@ -9,6 +9,8 @@ import { NextRequest } from 'next/server';
 import { SESSION_COOKIE, REDEEM_COOKIE, readSession, readActiveRedeem, isProUser } from '@/lib/auth';
 import { clientIp, consumeUsage } from '@/lib/usage';
 import { streamChatToProjectSSE, ChatMessage } from '@/lib/ai/llm';
+import { formatChartForAI } from '@/lib/ai/chart-prompt';
+import type { ZiweiChart } from '@/lib/ziwei/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +32,7 @@ const SYSTEM_PROMPT = `你是一位精通紫微斗数的命理顾问，基于倪
 - 简体中文，语气客观克制，不评价品行与私生活，不做绝对化断言，不做医疗/投资/法律/婚嫁强制建议；
 - 命盘只是"天"的三分之一，提醒双方的沟通经营与选择同样重要。
 
-下面是待分析的两个紫微命盘完整数据（JSON，chartA 与 chartB）：
+下面是待分析的两张紫微命盘完整中文资料（甲方与乙方）：
 `;
 
 export async function POST(req: NextRequest) {
@@ -80,17 +82,17 @@ export async function POST(req: NextRequest) {
   const MODE_RULES = isProMode
     ? `【当前输出模式：专业深度合盘｜关系维度：${relInfo.label}】
 ${relInfo.palaces}。
-请严格按以下 **【小节名】** 逐节输出，全文约 1000–1500 字；每条判断坚持「盘面依据（星曜+宫位+亮度+四化） → 白话解读」，遇到专业术语顺手用一句话讲透：
+请严格按以下 **【小节名】** 逐节输出，全文约 1000–1500 字；每条判断坚持「盘面依据（星曜+宫位+亮度+四化） → 白话解读」，遇到专业术语顺手用一句话讲透；正文中严禁出现任何英文单词、拼音或代码字段名：
 **【总体契合定调】** 一句话给出这段${relInfo.label}关系的核心基调与适配度总评。
 **【主星与五行生克】** 对比甲方与乙方命宫/身宫主星、庙旺利陷与性格节奏，用白话讲清两人为什么会互相吸引或步调不同。
 **【关键宫位互参】** ${relInfo.palaces}，说明双方在付出方式、情绪需求或协作习惯上是否同频。
 **【四化交会与飞星路径】** 分析双方生年禄权科忌互相落入对方哪些宫位，解释这意味着谁更主动投入、谁带来资源助力、哪里容易产生执着与牵绊。
-**【阶段磨合时间线】** 结合 \`chartA\` 与 \`chartB\` 的出生年份（birthInfo.year）、当前虚岁与当前/下一大限（daXians），推算具体虚岁与公历年份区间，分析近 1–3 年及当前大限周期两人的相处节奏与关键考验节点。
+**【阶段磨合时间线】** 直接引用甲方与乙方「十二步大限时间轴」中算好的虚岁区间与公历年份区间，分析近 1–3 年及当前大限周期两人的相处节奏与关键考验节点。
 **【针对双方的相处建议】** 用 \`1. \` \`2. \` \`3. \` 给出 3 条具体可执行的沟通与分工建议；结尾单独一行「合盘分析仅供文化参考，关系走向取决于双方经营与选择」。
 `
     : `【当前输出模式：免费精简合盘｜关系维度：${relInfo.label}】
 ${relInfo.palaces}。
-要求必须简短精炼，全文不超过 300 字，禁止使用 Markdown 的 # 标题和列表符号，只能用下面 4 个 **【小节名】** 作标题，每节 1-2 句直给结论：
+要求必须简短精炼，全文不超过 300 字，禁止出现英文单词或代码字段名，禁止使用 Markdown 的 # 标题和列表符号，只能用下面 4 个 **【小节名】** 作标题，每节 1-2 句直给结论：
 **【总体契合度】** 一句话点明两人${relInfo.label}合盘的整体定调与适配印象。
 **【优势互补】** 一两句话说明双方命盘最契合、最能互相补足的地方。
 **【主要摩擦点】** 一两句话点出最容易产生分歧的宫位或性格节点。
@@ -104,10 +106,10 @@ ${relInfo.palaces}。
         MODE_RULES +
         '\n' +
         SYSTEM_PROMPT +
-        'chartA:\n' +
-        JSON.stringify(chartA, null, 0) +
-        '\nchartB:\n' +
-        JSON.stringify(chartB, null, 0),
+        '=== 甲方命盘 ===\n' +
+        formatChartForAI(chartA as ZiweiChart) +
+        '\n\n=== 乙方命盘 ===\n' +
+        formatChartForAI(chartB as ZiweiChart),
     },
   ];
 

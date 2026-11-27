@@ -8,6 +8,8 @@ import { SESSION_COOKIE, REDEEM_COOKIE, readSession, readActiveRedeem, isProUser
 import { isFreeKey } from '@/lib/entitlements';
 import { clientIp, consumeUsage } from '@/lib/usage';
 import { streamChatToProjectSSE, ChatMessage } from '@/lib/ai/llm';
+import { formatChartForAI } from '@/lib/ai/chart-prompt';
+import type { ZiweiChart } from '@/lib/ziwei/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +25,7 @@ const SYSTEM_PROMPT = `你是一位精通紫微斗数的命理顾问，严格遵
 - 遵循倪师命运观：命盘只是"天"的三分之一，还有地理环境与人心意念，解读中适当体现，鼓励用户主动把握人生；
 - 不提供医疗、投资、法律等专业决策建议，健康话题只做传统命理角度的提示并建议就医。
 
-下面是待解读的紫微命盘完整数据（JSON）：
+下面是待解读的紫微命盘完整中文资料：
 `;
 
 export async function POST(req: NextRequest) {
@@ -68,28 +70,31 @@ export async function POST(req: NextRequest) {
       content: m.content,
     }));
 
-  // 输出模式：放在系统提示最前面，约束模型结构、易懂度与时间线输出
+  // 输出模式：放在系统提示最前面，约束模型结构、易懂度、纯中文与时间线输出
   const MODE_RULES = paid
     ? `【当前输出模式：专业深度解析｜用户已开通专业版】
 1) 严格按照用户消息指定的 **【小节名】** 逐节输出，不要删减、不要自造重复小节，全文约 1000–1500 字。
 2) 专业且让读者看得懂：每条核心论断严格按「盘面依据 → 白话解读」两步写清楚：
    - 盘面依据：点出星曜名称、落宫、庙旺利陷亮度、生年四化及借对宫/三方四正联动；
    - 白话解读：把专业术语顺手用括号或半句话讲透（如「三方四正」「化忌」「空宫借星」），翻译成现实性格、处事习惯或生活场景，严禁只堆砌古文和术语。
-3) 必须给出具体时间线：结合命盘 JSON 的 \`birthInfo.year\`、\`currentAge\`、\`currentDaXianIndex\` 与 \`daXians\` 列表（每步大限的 \`startAge\`、\`endAge\`、\`palaceName\`），算出对应公历年份（例如 \`birthYear + startAge - 1\` 至 \`birthYear + endAge - 1\`），明确给出「当前大限」「下一大限」及「近 1–3 年关键节点」的分析。
-4) 建议具体可执行：用 \`1. \` \`2. \` \`3. \` 编号列出可落地做法，避免「多沟通」「放平心态」这类空话。
-5) 严禁绝对化断言、医疗/投资/法律结论或编造古籍页码；结尾单独一行写「命理分析仅供参考，人生走向以个人选择与努力为准。」。
+3) 严禁出现英文与代码字段名：正文中绝对禁止出现任何英文单词、拼音或内部字段名（如 daXians、startAge、endAge、currentDaXianIndex、branch、stem、birthInfo 等），地支一律用中文「子丑寅卯辰巳午未申酉戌亥」，大限用「第X步大限」或「当前大限（XX–XX岁，XXXX–XXXX年）」。
+4) 必须给出具体时间线：直接引用下方「十二步大限时间轴」中算好的虚岁区间与公历年份区间，明确给出「当前大限」「下一大限」及「近 1–3 年关键节点」的分析。
+5) 建议具体可执行：用 \`1. \` \`2. \` \`3. \` 编号列出可落地做法，避免「多沟通」「放平心态」这类空话。
+6) 严禁绝对化断言、医疗/投资/法律结论或编造古籍页码；结尾单独一行写「命理分析仅供参考，人生走向以个人选择与努力为准。」。
 `
     : `【当前输出模式：免费精简｜必须严格遵守】
-1) 全文不超过 300 字（含标点）。
+1) 全文不超过 300 字（含标点），禁止出现英文单词、拼音或代码字段名。
 2) 只用 **【小节名】** 作标题，禁止使用 Markdown 的 #、##、### 标题，禁止项目符号列表。
 3) 只输出用户消息里要求的那些小节，不得自行增加额外小节。
 4) 每节最多 2 句，结论先行；不解释术语、不引用古籍、不做长篇推演、不写免责声明。
 `;
 
+  const chartSummary = formatChartForAI(chart as ZiweiChart);
+
   const payload: ChatMessage[] = [
     {
       role: 'system',
-      content: MODE_RULES + '\n' + SYSTEM_PROMPT + JSON.stringify(chart, null, 0),
+      content: MODE_RULES + '\n' + SYSTEM_PROMPT + chartSummary,
     },
     ...history,
   ];
