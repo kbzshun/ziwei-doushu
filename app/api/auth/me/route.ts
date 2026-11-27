@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, REDEEM_COOKIE, readSession, readActiveRedeem, isProUser } from '@/lib/auth';
+import { SESSION_COOKIE, REDEEM_COOKIE, readSession, readActiveRedeem, isProUser, isDevProEnabled } from '@/lib/auth';
 import { FREE_TOPIC_KEYS } from '@/lib/entitlements';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     planName: redeem?.plan === 'month' ? '包月' : redeem?.plan === 'forever' ? '永久' : redeem ? '包季' : null,
     expiresAt: redeem ? redeem.iat + (redeem.days ?? 90) * 86400000 : null,
     pro: isProUser(user?.login) || !!redeem,
+    devProAllowed: isDevProEnabled(),
     freeKeys: FREE_TOPIC_KEYS,
   });
 }

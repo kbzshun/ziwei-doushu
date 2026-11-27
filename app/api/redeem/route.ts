@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { REDEEM_COOKIE, createRedeemToken } from '@/lib/auth';
+import { REDEEM_COOKIE, createRedeemToken, isDevProEnabled } from '@/lib/auth';
 import { getCode, markCodeUsed, kvEnabled } from '@/lib/store';
 import { planDays, planById } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
+
+const DEV_TEST_CODES = new Set(['DEV-PRO', 'ZW-DEV-PRO', 'TEST-PRO']);
 
 /** 核销兑换码 → 签发解锁 Cookie */
 export async function POST(req: NextRequest) {
@@ -17,6 +19,19 @@ export async function POST(req: NextRequest) {
 
   if (!/^[A-Z0-9-]{4,32}$/.test(code)) {
     return NextResponse.json({ ok: false, error: '兑换码格式不对' }, { status: 400 });
+  }
+
+  if (isDevProEnabled() && DEV_TEST_CODES.has(code)) {
+    const days = planDays('forever');
+    const res = NextResponse.json({ ok: true, kv: kvEnabled, plan: 'forever', days, planName: '永久（调试）' });
+    res.cookies.set(REDEEM_COOKIE, createRedeemToken(code, 'forever', days), {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * days,
+      secure: new URL(req.url).protocol === 'https:',
+    });
+    return res;
   }
 
   let record;

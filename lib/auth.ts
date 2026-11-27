@@ -41,6 +41,10 @@ export function readSession(token?: string | null): SessionUser | null {
   }
 }
 
+export function isDevProEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_PRO === '1';
+}
+
 export function isProUser(login?: string | null): boolean {
   if (!login) return false;
   const list = (process.env.PRO_USERS || '')
