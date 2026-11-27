@@ -131,13 +131,13 @@ export async function kvIncr(key: string, ttlSeconds?: number): Promise<number |
   if (!kvEnabled) return null;
   const base = (URL_ENV ?? '').trim().replace(/\/+$/, '');
   const auth = { Authorization: `Bearer ${(TOKEN_ENV ?? '').trim()}` };
-  const res = await fetch(`${base}/incr/${encodeURIComponent(key)}`, { headers: auth, cache: 'no-store' });
+  const res = await proxyFetch(`${base}/incr/${encodeURIComponent(key)}`, { headers: auth, cache: 'no-store' });
   if (!res.ok) return null;
   const json = (await res.json()) as { result?: unknown };
   const n = Number(json.result);
   if (!Number.isFinite(n)) return null;
   if (n === 1 && ttlSeconds) {
-    await fetch(`${base}/expire/${encodeURIComponent(key)}/${ttlSeconds}`, { headers: auth, cache: 'no-store' });
+    await proxyFetch(`${base}/expire/${encodeURIComponent(key)}/${ttlSeconds}`, { headers: auth, cache: 'no-store' });
   }
   return n;
 }

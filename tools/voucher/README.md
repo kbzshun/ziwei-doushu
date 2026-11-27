@@ -23,8 +23,15 @@
 3. 需要临时切换地址时用环境变量覆盖，不必改脚本：
 
    ```bash
-   BASE_URL=https://your-domain.com ./tools/voucher/voucher.sh list
+   BASE_URL=http://localhost:3000 ./tools/voucher/voucher.sh list
    ```
+
+## 本地调试 vs 线上发码（防混用提醒）
+
+- **日常给客户发码（线上 Netlify）**：`tools/voucher/.local.env` 只放 `ADMIN_TOKEN`，**不要写 `BASE_URL`**，脚本默认连线上域名 `https://frolicking-bublanina-f4c147.netlify.app`。
+- **本地开发调试功能**：
+  - 只测专业版界面与 AI 解读时，直接点排盘页解锁弹框里的 **「本地调试：立即体验」**（或输入调试码 `DEV-PRO`），不写入 Upstash，也不污染 `orders.csv`；
+  - 只有专门测「领码 → 核销」闭环时，才临时加前缀 `BASE_URL=http://localhost:3000 ./tools/voucher/voucher.sh sell 测试单号 once`，测完后用 `del` 或 `revoke` 清掉测试码（若本地 `.env.local` 连着线上同一个 Upstash，本地核销同样会消耗该码）。
 
 ## 命令一览
 
