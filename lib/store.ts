@@ -97,10 +97,14 @@ export async function markCodeUsed(code: string): Promise<void> {
   await kvSet(`ziwei:code:${code.toUpperCase()}`, { ...rec, used: true, usedAt: Date.now() });
 }
 
-export async function createCodes(count: number, prefix = 'ZW', plan = 'quarter'): Promise<string[]> {
+export async function createCodes(count: number, prefix = 'ZW', plan = 'once'): Promise<string[]> {
   const made: string[] = [];
   for (let i = 0; i < count; i++) {
-    const tag = plan === 'month' ? 'ZWM' : plan === 'forever' ? 'ZWF' : 'ZWQ';
+    const tag =
+      plan === 'once' ? 'ZWO'
+      : plan === 'month' ? 'ZWM'
+      : plan === 'forever' ? 'ZWF'
+      : 'ZWQ';
     const code = `${tag}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     await kvSet(`ziwei:code:${code}`, { used: false, plan, expiresAt: Date.now() + 90 * 86400000 });
     made.push(code);

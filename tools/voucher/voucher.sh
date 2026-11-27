@@ -2,14 +2,16 @@
 # 兑换码（voucher）管理工具 — 本地使用，勿提交到公开仓库
 #
 # 用法：
-#   ./tools/voucher/voucher.sh gen 10 quarter   # 生成 10 个包季码
-#   ./tools/voucher/voucher.sh list             # 查看全部码与使用状态
-#   ./tools/voucher/voucher.sh redeem ZW-XXXXX  # 测试核销（会消耗一个码）
+#   ./tools/voucher/voucher.sh gen 50 once       # 生成 50 个单次（7天）码
+#   ./tools/voucher/voucher.sh gen 50 forever    # 生成 50 个永久码
+#   ./tools/voucher/voucher.sh export once       # 导出可用单次码（每行一个）
+#   ./tools/voucher/voucher.sh list              # 查看全部码与使用状态
+#   ./tools/voucher/voucher.sh redeem ZW-XXXXX   # 测试核销（会消耗一个码）
 #
-# 首次使用：把下面的 ADMIN_TOKEN 换成你自己在 Netlify 里设置的值。
+# 首次使用：在 tools/voucher/.local.env 中写入 ADMIN_TOKEN=你的token（可同时设置 BASE_URL）。
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-https://frolicking-bublanina-f4c147.netlify.app}"
+BASE_URL="${BASE_URL:-https://ouranic.cn}"
 # 从本地文件读取密钥（该文件已在 .gitignore 中，不会进仓库）
 CONF_FILE="$(dirname "$0")/.local.env"
 if [ -f "$CONF_FILE" ]; then
@@ -90,7 +92,7 @@ cmd="${1:-list}"
 case "$cmd" in
   gen)
     n="${2:-1}"
-    plan="${3:-quarter}"   # month | quarter | forever
+    plan="${3:-once}"   # once | forever | month | quarter
     out=$(curl -sS -X POST "$BASE_URL/api/admin/codes" \
       -H "Authorization: Bearer $ADMIN_TOKEN" \
       -H 'Content-Type: application/json' \
@@ -130,8 +132,8 @@ import sys, json, datetime, os, csv
 d = json.load(sys.stdin)
 if "error" in d:
     print("错误:", d); raise SystemExit(1)
-names = {"month": "包月", "quarter": "包季", "forever": "永久"}
-by_prefix = {"ZWM": "month", "ZWQ": "quarter", "ZWF": "forever"}
+names = {"once": "单次", "month": "包月", "quarter": "包季", "forever": "永久"}
+by_prefix = {"ZWO": "once", "ZWM": "month", "ZWQ": "quarter", "ZWF": "forever"}
 # 本地订单簿：线上核销会覆盖记录丢掉订单号，这里兜底还原
 orders = {}
 op = os.path.join(os.path.dirname(os.path.abspath("'"$0"'")), "orders.csv")
@@ -147,8 +149,8 @@ print("兑换码         套餐  状态  订单号                时间")
 for c in rows:
     r = c["record"] or {}
     code = c["code"]
-    key = r.get("plan") or by_prefix.get(code.split("-")[0], "quarter")
-    plan = names.get(key, "包季")
+    key = r.get("plan") or by_prefix.get(code.split("-")[0], "once")
+    plan = names.get(key, "单次")
     state = "已用" if r.get("used") else "可用"
     ts = r.get("usedAt") or 0
     when = datetime.datetime.fromtimestamp(ts / 1000).strftime("%m-%d %H:%M") if ts else "-"
@@ -242,7 +244,29 @@ for c in rows:
         -H "Authorization: Bearer $ADMIN_TOKEN" | python3 -m json.tool
     fi
     ;;
+  export)
+    want_plan="${2:-}"
+    curl -sS "$BASE_URL/api/admin/codes" \
+      -H "Authorization: Bearer $ADMIN_TOKEN" \
+      | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+if "error" in d:
+    print("错误:", d, file=sys.stderr); raise SystemExit(1)
+want = sys.argv[1].strip().lower()
+by_prefix = {"ZWO": "once", "ZWM": "month", "ZWQ": "quarter", "ZWF": "forever"}
+for c in d.get("codes", []):
+    r = c["record"] or {}
+    if r.get("used"):
+        continue
+    code = c["code"]
+    key = r.get("plan") or by_prefix.get(code.split("-")[0], "once")
+    if want and key != want:
+        continue
+    print(code)
+' "$want_plan"
+    ;;
   *)
-    echo "用法: $0 {gen [数量] [month|quarter|forever] | list | bind 订单号 兑换码 | redeem 兑换码 | purge-used [--yes] | revoke [兑换码/订单号] | restore 兑换码/订单号 | revoke-status [Code] | stats [天数] | ips [条数] [日期] | del 兑换码 | clean}"; exit 1
+    echo "用法: $0 {gen [数量] [once|forever|month|quarter] | export [once|forever] | list | bind 订单号 兑换码 | redeem 兑换码 | purge-used [--yes] | revoke [兑换码/订单号] | restore 兑换码/订单号 | revoke-status [Code] | stats [天数] | ips [条数] [日期] | del 兑换码 | clean}"; exit 1
     ;;
 esac

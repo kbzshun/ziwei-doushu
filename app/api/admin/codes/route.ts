@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   const count = Math.min(Math.max(Number(body.count) || 1, 1), 100);
 
   try {
-    const plan = planById(body.plan) ? body.plan! : 'quarter';
+    const plan = planById(body.plan) ? body.plan! : 'once';
     const codes = await createCodes(count, body.prefix?.toUpperCase() || 'ZW', plan);
     return NextResponse.json({ ok: true, codes });
   } catch (e) {
