@@ -27,10 +27,10 @@ function splitSections(text: string): { title: string; body: string }[] {
 
   for (const rawLine of text.split('\n')) {
     const line = rawLine.trim();
-    const match = line.match(/^\*\*【(.+?)】\*\*$/);
+    const match = line.match(/^\*\*【(.+?)】\*\*(?:\s*(.+))?$/);
     if (match) {
       if (current) out.push(current);
-      current = { title: match[1], body: '' };
+      current = { title: match[1], body: match[2]?.trim() ?? '' };
       continue;
     }
     if (current) current.body += (current.body ? '\n' : '') + line;

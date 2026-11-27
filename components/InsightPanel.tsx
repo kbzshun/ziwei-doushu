@@ -5,8 +5,9 @@ import type { TimeView } from './TimeNav';
 import AiContent from './AiContent';
 import RadarChart from './RadarChart';
 import { parseInsightExtras, stripMachineSections } from '@/lib/ai/radar';
-import type { YunxianSelection } from '@/lib/ziwei/yunxian';
+import type { YunxianSelection, YunxianView } from '@/lib/ziwei/yunxian';
 import { yunxianLabel, normalizePalaceName } from '@/lib/ziwei/yunxian';
+import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
 import {
   clearAnalysis,
   loadAnalysisHistory,
@@ -34,6 +35,7 @@ export interface InsightSection {
   key: string;
   label: string;
   hint?: string;
+  tier?: 'free' | 'pro';
   messages: InsightTurn[];
   loading: boolean;
   error?: string;
@@ -64,6 +66,11 @@ export interface InsightApi {
   anyLoading: boolean;
   loadedCount: number;
   pro: boolean;
+  entitlementsReady: boolean;
+  devProAllowed: boolean;
+  devBusy: boolean;
+  toggleDevPro: () => Promise<void>;
+  reanalyzeCurrentPro: () => void;
   quota: { used: number; limit: number; remaining: number } | null;
   planInfo: string | null;
   /** 被拦截的付费功能 key，非空时前端显示升级弹层 */
@@ -109,120 +116,125 @@ const PALACE_TABS: { name: string; label: string }[] = [
 ];
 
 const TOPIC_PROMPTS: Record<string, string> = {
-  overview: `请生成命格总览，按以下结构输出：
+  overview: `请为这份命盘生成专业版「命格总览」深度解析。注意：每个判断必须先交代「盘面依据（星曜+宫位+庙旺利陷+四化）」，再用普通人看得懂的大白话翻译其现实含义，严禁堆砌术语不解释。
+
+严格按以下结构输出（保留全部小标题，不自造额外小节）：
 
 **【六维评分】**
 只输出一行 JSON，键固定为综合/事业/财运/感情/性格/健康，值取 0-100 的整数，不要任何解释：
 {"综合":78,"事业":82,"财运":70,"感情":65,"性格":80,"健康":72}
 
-**【一句话定调】**
-一句提纲挈领的总论，20 字以内。
-
-**【一句话展开】**
-紧接着用两三句话解释这句定调，说清这个命盘的底层逻辑。
-
 **【核心优势】**
-一句话概括他最稳的优势，落到具体可验证的做事方式。
+一句话精准总结此盘最稳的天赋与做事方式（30字内）。
 
 **【关系模式】**
-一句话说明他与人相处的默认模式。
+一句话总结命主在亲密与人际关系里的默认相处模式（30字内）。
 
 **【成长课题】**
-一句话点出他最容易卡住、最该修炼的地方。
+一句话点出此盘最容易内耗或需要刻意修炼的地方（30字内）。
 
-**【命格定性】**
-用一句话概括这个命盘的核心格局与命主气质。
+**【命局核心与底层逻辑】**
+结合命宫主星（若为空宫说明借对宫何星）、庙旺利陷亮度、辅煞星及生年四化，用「盘面依据 → 白话解读」的方式讲清命主的性格底色、决策习惯与人生主轴。
 
-**【主星解读】**
-命宫主星的核心特质，引用倪海厦原话或观点。
+**【三方四正联动格局】**
+拆解命宫、财帛宫、官禄宫、迁移宫四宫如何互相支援或牵制（如某宫有化禄/化权如何带动全局，某宫见煞星/化忌意味着什么现实阻力），并点明已成型的古典格局及其现代意义。
 
-**【三方四正】**
-财、官、迁三宫的联动分析及整体格局。
+**【阶段时间线与大限走势】**
+根据命盘中的出生年份（birthInfo.year）、当前虚岁（currentAge）与大限列表（daXians），按具体年龄与公历年份区间分段分析：
+1. 当前大限（标明虚岁区间、对应公历年份及所行宫位）：当下10年的人生重心、机遇所在与避坑提示；
+2. 下一大限（标明虚岁区间、对应公历年份及所行宫位）：即将迎来的节奏转换与提前准备方向；
+3. 近 1–3 年节奏建议：结合大限底色给出近期进退策略（宜守成蓄力还是主动突破）。
 
-**【当前大限】**
-当下大限运势方向与最值得关注的事项。
+**【可执行行动指南】**
+结合此命盘给出 3 条具体到行为的建议（用 1. 2. 3. 编号），说清「做什么、怎么做、避开什么误区」。`,
 
-**【优势与注意】**
-命盘天赋优势，以及需要注意的风险或功课。`,
+  love: `请为这份命盘生成专业版「感情婚姻」深度解析。每个判断均须「盘面依据 → 白话解读」，让读者一眼看懂：
 
-  love: `请深度分析感情婚姻运，按以下结构输出：
+**【感情格局定调】**
+用一两句话点出命主感情的整体基调、容易吸引的伴侣类型与关系模式。
 
-**【感情格局】**
-一句话定性感情命格。
+**【夫妻宫与福德宫详批】**
+结合夫妻宫主星（空宫则看借对宫）、亮度、辅煞星与生年四化，以及福德宫（情绪安全感与婚姻耐受力），解释命主在恋爱/婚姻里的真实需求、付出方式与相处盲区。
 
-**【夫妻宫分析】**
-夫妻宫主星、四化，以及倪海厦体系的具体解读。
+**【三方联动与外部影响】**
+分析官禄宫（工作节奏对感情的挤压或促进）、迁移宫与交友宫对桃花机遇及关系稳定性的影响。
 
-**【三方联动】**
-相关宫位对感情的影响。
+**【感情阶段时间线】**
+结合命盘出生年份、当前虚岁与大限列表（daXians），标明具体虚岁与公历年份区间：
+1. 当前大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：这段 10 年感情主旋律、适合推进/磨合的节点及需防的情感波动；
+2. 下一大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：关系重心的变化趋势。
 
-**【当前大限感情运】**
-当下10年感情走向与关键节点。
+**【感情经营建议】**
+用 1. 2. 3. 给出 3 条可落地的伴侣选择与沟通磨合建议。`,
 
-**【实际建议】**
-具体可行的感情建议。`,
+  career: `请为这份命盘生成专业版「事业格局」深度解析。每个判断均须「盘面依据 → 白话解读」，说清适合什么赛道路线：
 
-  career: `请深度分析事业运，按以下结构输出：
+**【事业格局定调】**
+一句话点明命主适合体制内/专业深耕、管理带队还是独立创业，以及核心职场竞争力所在。
 
-**【事业格局】**
-一句话定性事业命格，宜任职或宜创业。
+**【官禄宫与命宫详批】**
+结合官禄宫与命宫主星、庙旺利陷、辅煞与四化飞星，分析命主的工作风格、抗压能力、权力欲与升迁/掌权特征。
 
-**【官禄宫分析】**
-官禄宫主星、四化，以及倪师对这种配置的判断。
+**【财帛迁移联动与行业适配】**
+结合财帛宫（变现方式）与迁移宫（外出/跨界/贵人舞台），说明适合的行业属性（技术、管理、金融、文创、贸易等）与职场贵人来源。
 
-**【财帛宫联动】**
-财运与事业的关系，财路来源分析。
+**【事业发展时间线】**
+结合命盘出生年份、当前虚岁与大限列表（daXians），标明具体虚岁与公历年份区间：
+1. 当前大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：当下 10 年事业主战场、适合冲刺还是打基础、最需防范的职场风险；
+2. 下一大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：事业转型或跃迁的时间窗口。
 
-**【当前大限事业运】**
-当下10年事业走向。
+**【职场与职业建议】**
+用 1. 2. 3. 给出 3 条具体可执行的职业选择与工作方法建议。`,
 
-**【实际建议】**
-适合的方向、行业与策略。`,
+  wealth: `请为这份命盘生成专业版「财运模式」深度解析。每个判断均须「盘面依据 → 白话解读」：
 
-  wealth: `请深度分析财运，按以下结构输出：
+**【财运格局定调】**
+一句话点明命主属于正财稳蓄型、专业变现型还是波动开拓型，以及守财能力如何。
 
-**【财运格局】**
-一句话定性财运模式，是主动财还是被动财。
+**【财帛宫与赚钱逻辑】**
+分析财帛宫主星、亮度、辅煞与四化（尤其是禄存、化禄、化忌或地空地劫），用白话讲清钱从哪里来、最容易因何破耗。
 
-**【财帛宫分析】**
-财帛宫主星、四化，财富来源与流动模式。
+**【田宅宫（财库）与福德宫】**
+结合田宅宫（储蓄沉淀与不动产运）与福德宫（消费心态与理财习惯），判断能不能留住钱、适合稳健置业还是流动周转。
 
-**【田宅宫（财库）】**
-积蓄能力与不动产运势分析。
+**【财运阶段时间线】**
+结合命盘出生年份、当前虚岁与大限列表（daXians），标明具体虚岁与公历年份区间：
+1. 当前大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：这段 10 年进财重心、适合扩张还是风控；
+2. 下一大限（XX–XX岁，约 XXXX–XXXX 年，行〇〇宫）：财富结构变化趋势与关键节点。
 
-**【当前大限财运】**
-当下财运走向与注意事项。
+**【财务配置建议】**
+用 1. 2. 3. 给出 3 条具体可执行的生活财务与风险控制建议（不作具体金融投资产品推荐）。`,
 
-**【理财建议】**
-具体的财务建议。`,
+  health: `请为这份命盘生成专业版「健康与调养」深度解析（仅从传统命理角度提示体质倾向，不做任何医学诊断）：
 
-  health: `请分析健康运势，按以下结构输出：
+**【体质基调总评】**
+结合命宫与疾厄宫五行属性，概括命主先天气血强弱与最需留意的系统。
 
-**【疾厄宫主星】**
-疾厄宫星曜与健康含义。
+**【疾厄宫星曜与隐患拆解】**
+分析疾厄宫主星、庙旺利陷及煞星/化忌情况，结合倪海厦《天纪》与中医五行对应关系，用通俗语言说明对应的身体部位（如脾胃消化、心火睡眠、肝胆情绪、肺气呼吸、肾水泌尿等）及常见诱因。
 
-**【主要风险】**
-结合倪海厦子午流注理论，分析主要健康隐患与需关注的部位。
+**【大限健康时间线】**
+结合命盘出生年份、当前虚岁与大限列表（daXians），标明当前大限（XX–XX岁，XXXX–XXXX 年）与下一大限（XX–XX岁，XXXX–XXXX 年）中，哪一阶段压力较大、需重点防范过劳或情绪内耗。
 
-**【大限健康走势】**
-当下健康趋势与关键时间段。
+**【日常作息与预防建议】**
+用 1. 2. 3. 给出具体作息、饮食、运动与情绪调节建议，并提示身体如有不适请及时正规就医。`,
 
-**【预防建议】**
-具体注意事项与养生方向。`,
+  personality: `请为这份命盘生成专业版「性格底色」深度解析。每个判断均须「盘面依据 → 白话解读」：
 
-  personality: `请深度解析性格特质，按以下结构输出：
+**【核心性格画像】**
+一句话精准概括命主外在给人的第一印象与内在真实性格的反差或统一。
 
-**【命宫主星性格】**
-命宫主星的核心性格特质，引用倪师原话。
+**【命宫主星与内在驱动力】**
+拆解命宫主星（或借星）、亮度及四化，说明命主看重什么价值（成就、安全感、自由、尊严或关系）、面对压力时的本能反应。
 
-**【三方性格综合】**
-财、官、迁三宫对性格的影响，全貌描绘。
+**【三方与福德宫的隐性面向】**
+结合福德宫（精神世界与情绪出口）、迁移宫（社交面具）与交友宫，还原命主在职场、亲密关系和独处时的不同侧面。
 
-**【人际关系模式】**
-与他人互动方式、待人处世风格。
+**【心性成长时间线】**
+结合当前大限与下一大限（标明虚岁与对应公历年份），说明人生不同阶段性格会如何被磨砺或舒展。
 
-**【优势与人生课题】**
-天赋优势，以及需要面对的人生功课。`,
+**【自我调节建议】**
+用 1. 2. 3. 给出 3 条帮助命主扬长避短、减少内耗的具体做法。`,
 };
 
 /**
@@ -310,34 +322,14 @@ const FREE_PROMPTS: Record<string, string> = {
 /** 免费版统一篇幅约束 */
 const LITE_RULES = '\n\n【篇幅·硬性要求，超字数视为不合格】全文不超过 300 字。禁止使用 Markdown 标题（#、##、###）和项目符号列表，只能使用 **【小节名】** 作为标题；每一节最多 2 句话；总段数不超过 5 段。只给结论和一句依据，不引用古籍、不列星曜清单、不写铺垫和免责说明。';
 
-/** 付费版深度规则：专业、有据、说人话 */
+/** 付费版深度规则：专业、结构一致、白话易懂、带具体时间线 */
 const DEEP_RULES = `
 
-【专业版深度要求】
-你是在给付费用户出具解读，必须做到「专业、有据、说人话」：
-
-一、结构：每一节都必须用 **【小节名】** 作为标题（前端按这个格式排版），缺一不可
-**【一句话定调】** 20 字内的总判断。
-**【核心论断】** 3-5 段。每段都要给出盘面依据（哪颗星、落哪个宫、庙旺利陷、哪一化、成什么格局），并引用倪海厦体系的观点；引用标注「倪师语」或「《天纪》相关章节」，无法确定出处就写「倪师体系通说」，严禁编造页码。
-**【命盘推演】** 把「星曜 → 宫位 → 四化 → 格局 → 现实结论」的推导链写完整，让读者看见结论是怎么推出来的。
-**【三方四正联动】** 命/财/官/迁四宫如何互相支援或牵制，落到现实选择上意味着什么。
-**【四化路径分析】** 生年四化与自化分别落在哪些宫，形成怎样的循环或断点。
-**【风险提醒】** 2-3 条，写清「在什么情况下会踩坑」。
-**【针对你的命盘】** 3-4 条可执行建议，具体到行为（不要写「多沟通」「要谨慎」这类空话）。
-
-二、语言
-- 术语第一次出现必须用一句白话解释，例如「三合派：以命宫为核心，看三方四正互相支援的判断方法」。
-- 全程说人话，不用玄虚词汇堆砌；该直说的地方直说。
-
-三、篇幅
-- 全文不少于 900 字，每个小节不少于 100 字。
-
-四、禁止
-- 绝对化断言、医疗/投资/法律结论、编造古籍页码。
-- 不确定的地方写「此点需结合本人生辰与现实验证」。
-
-五、结尾
-- 单独一句：命理分析仅供参考，人生走向以个人选择与努力为准。`;
+【专业版撰写规范——务必严格遵守】
+1. 小节结构：严格使用上面提示词要求的 **【小节名】**，不要另起炉灶增删或重复相同小节。
+2. 专业且看得懂：每条判断坚持「盘面依据（星曜+宫位+亮度+四化） → 白话现实含义」，术语首次出现顺手用括号或半句话讲清（例如「三方四正（本宫与借力的财/官/迁三宫）」「化忌（投入多、易执着内耗的星曜能量）」）。引用倪海厦《天纪》思想时自然融入，无法确定原文出处写「倪师体系通说」，绝不编造页码。
+3. 时间线具体：推算公历年份时，结合命盘 JSON 的 \`birthInfo.year\`、\`currentAge\` 和 \`daXians\` 的 \`startAge\`/\`endAge\`，写出真实的年龄与公历年份区间（例如「24–33 岁，约 XXXX–XXXX 年」）。
+4. 篇幅与节奏：全文约 1000–1500 字，重点突出、条理分明；结尾单独一行「命理分析仅供参考，人生走向以个人选择与努力为准。」。`;
 
 const PALACE_ROLES: Record<string, string> = {
   '命宫':   '自我、性格、先天格局',
@@ -357,46 +349,46 @@ const PALACE_ROLES: Record<string, string> = {
 function buildPalacePrompt(palace: Palace): string {
   const majorStars = palace.stars.filter(s => s.type === 'major');
   const starDesc = majorStars.length > 0
-    ? majorStars.map(s => `${s.name}${s.siHua ? '化' + s.siHua : ''}`).join('、')
+    ? majorStars.map(s => `${s.name}${s.brightnessRaw ? `(${s.brightnessRaw})` : ''}${s.siHua ? '化' + s.siHua : ''}`).join('、')
     : `空宫（借对宫${palace.borrowedFromName ?? ''}）`;
   const role = PALACE_ROLES[palace.name] ?? PALACE_ROLES[`${normalizePalaceName(palace.name)}宫`] ?? '';
 
-  return `请重点分析【${palace.name}】（主管：${role}），该宫主星为${starDesc}，按以下结构输出：
+  return `请重点分析【${palace.name}】（主管：${role}），该宫主星为${starDesc}，按以下结构输出（每个判断坚持「盘面依据 → 白话解读」）：
 
-**【宫位定性】**
-${palace.name}在命盘中的意义，以及这种星曜配置的整体判断。
+**【宫位定调】**
+用一两句话概括${palace.name}在这个命盘里的强弱状态与核心特点。
 
-**【主星解读】**
-主星在此宫的倪海厦体系解读，引用具体观点。
+**【主星与星曜详批】**
+分析该宫主星、亮度、辅煞星及四化在现实生活里的具体表现。
 
 **【三方四正联动】**
-三方四正宫位对此宫的影响。
+说明对宫与三合宫对${palace.name}起到了助力还是牵制作用。
 
-**【实际建议】**
-基于此宫的具体建议。`;
+**【大限时间线提示】**
+结合大限虚岁区间（${palace.daXianAge ? `${palace.daXianAge[0]}–${palace.daXianAge[1]}岁` : '对应阶段'}）及当前大限，说明人生走到该宫位阶段或受其引动时需要注意什么。
+
+**【可执行建议】**
+用 1. 2. 3. 给出 3 条基于此宫的具体行动建议。`;
 }
 
 function buildSiHuaPrompt(chart: ZiweiChart, sihua: SelectedSiHua): string {
   const palaceOfStar = chart.palaces.find(p => p.stars.some(s => s.name === sihua.starName));
   const palaceName = palaceOfStar?.name ?? '未知宫位';
-  const viewLabel = sihua.view === 'daxian' ? '大限' : '流年';
+  const viewLabel = sihua.view === 'mingpan' ? '本命' : yunxianLabel(sihua.view as YunxianView);
 
-  return `请分析【${viewLabel}${sihua.starName}化${sihua.siHua}】的飞化影响，按以下结构输出：
+  return `请分析【${viewLabel}${sihua.starName}化${sihua.siHua}】的飞化影响，按以下结构输出（先交代盘面依据，再翻译成通俗现实含义）：
 
-**【化${sihua.siHua}基本含义】**
-化${sihua.siHua}在倪海厦体系中的核心含义，以及${sihua.starName}化${sihua.siHua}的特殊含义。
+**【化${sihua.siHua}核心含义】**
+用白话讲清化${sihua.siHua}与${sihua.starName}组合后代表的能量倾向（是增资源、抓掌控、得名声还是易执着内耗）。
 
-**【落宫影响】**
-${sihua.starName}化${sihua.siHua}落在【${palaceName}】，该宫主管的领域受到何种影响，倪师如何解读。
+**【落宫现实影响】**
+${sihua.starName}化${sihua.siHua}落在【${palaceName}】，对该宫主管领域带来的具体变化与现实表现。
 
-**【三方四正飞化路径】**
-化${sihua.siHua}入${palaceName}后，对其三方四正（对宫、两个三合宫）的联动影响。
+**【三方四正联动路径】**
+化${sihua.siHua}入${palaceName}后，如何牵动对宫与两个三合宫的连锁反应。
 
-**【当前运势影响】**
-在${viewLabel}时间维度下，此化${sihua.siHua}对命主近期运势的具体影响。
-
-**【实际建议】**
-基于此四化的具体可操作建议。`;
+**【${viewLabel}时间线应对建议】**
+在${viewLabel}时间维度下，用 1. 2. 3. 给出具体该把握的机会与需要避开的坑。`;
 }
 
 interface StartOptions {
@@ -429,6 +421,9 @@ export function useInsight(
   const [pro, setPro] = useState(false);
   const proRef = useRef(false);
   proRef.current = pro;
+  const [entitlementsReady, setEntitlementsReady] = useState(false);
+  const [devProAllowed, setDevProAllowed] = useState(false);
+  const [devBusy, setDevBusy] = useState(false);
   const [upsellKey, setUpsellKey] = useState<string | null>(null);
   const [quota, setQuota] = useState<{ used: number; limit: number; remaining: number } | null>(null);
   const [planInfo, setPlanInfo] = useState<string | null>(null);
@@ -436,8 +431,14 @@ export function useInsight(
   /* 身份与套餐：可重复调用（核销兑换码后刷新，不必整页重载） */
   const refreshEntitlements = useCallback(async () => {
     try {
-      const me = (await fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json())) as { pro?: boolean };
-      setPro(!!me.pro);
+      const me = (await fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json())) as {
+        pro?: boolean;
+        devProAllowed?: boolean;
+      };
+      const nextPro = !!me.pro;
+      setPro(nextPro);
+      proRef.current = nextPro;
+      setDevProAllowed(!!me.devProAllowed);
     } catch { /* 离线时按未付费处理 */ }
 
     try {
@@ -453,6 +454,7 @@ export function useInsight(
         setPlanInfo(`${d.planName}${exp ? ` · 到期 ${exp}` : ''}`);
       }
     } catch { /* 忽略 */ }
+    setEntitlementsReady(true);
   }, []);
 
   useEffect(() => { void refreshEntitlements(); }, [refreshEntitlements]);
@@ -594,6 +596,7 @@ export function useInsight(
     startedRef.current.add(key);
 
     // 免费版走精简模板；付费版走完整模板 + 深度规则（追问不追加，避免污染对话）
+    const usedTier: 'free' | 'pro' = proRef.current ? 'pro' : 'free';
     const finalPrompt = append
       ? prompt
       : proRef.current
@@ -614,7 +617,7 @@ export function useInsight(
 
       return {
         ...prev,
-        [key]: { key, label, hint, lastPrompt: finalPrompt, loading: true, error: undefined, messages: seeded },
+        [key]: { key, label, hint, tier: usedTier, lastPrompt: finalPrompt, loading: true, error: undefined, messages: seeded },
       };
     });
 
@@ -637,11 +640,12 @@ export function useInsight(
     setActiveKey(TOPICS[0].key);
   }, [chart]);
 
-  /* ── 首次进入：自动生成命格总览 ── */
+  /* ── 首次进入（等待权限就绪后再发起，避免已开通专业版却先触发了免费版）：自动生成命格总览 ── */
   useEffect(() => {
+    if (!entitlementsReady) return;
     if (startedRef.current.has('overview')) return;
     startSection({ key: 'overview', label: '命格总览', hint: '命格总览', prompt: TOPIC_PROMPTS.overview });
-  }, [startSection]);
+  }, [entitlementsReady, startSection]);
 
   const openPalace = useCallback((palace: Palace) => {
     const key = `palace:${palace.branch}`;
@@ -654,10 +658,12 @@ export function useInsight(
     });
   }, [startSection]);
 
-  /* ── 点盘面宫位 ── */
+  /* ── 点盘面宫位：专业版自动生成解读；免费版仅在右侧提示本地宫位详情，不强行弹付费遮罩 ── */
   useEffect(() => {
     if (!selectedPalace) return;
-    openPalace(selectedPalace);
+    if (proRef.current) {
+      openPalace(selectedPalace);
+    }
   }, [selectedPalace, openPalace]);
 
   /* ── 点四化 ── */
@@ -665,10 +671,11 @@ export function useInsight(
     if (!selectedSiHua) return;
     const key = `sihua:${selectedSiHua.starName}:${selectedSiHua.siHua}:${selectedSiHua.view}`;
     setActiveKey(key);
+    const vLabel = selectedSiHua.view === 'mingpan' ? '本命' : yunxianLabel(selectedSiHua.view as YunxianView);
     startSection({
       key,
       label: `${selectedSiHua.starName}化${selectedSiHua.siHua}`,
-      hint: selectedSiHua.view === 'daxian' ? '大限四化' : '流年四化',
+      hint: `${vLabel}四化`,
       prompt: buildSiHuaPrompt(chart, selectedSiHua),
     });
   }, [selectedSiHua, chart, startSection]);
@@ -695,20 +702,22 @@ export function useInsight(
       label,
       hint: info.caption,
       prompt: `请分析【${info.caption}】这段运限的整体运势。本运限四化：${huaList}。
+请坚持「盘面依据 → 白话解读」，确保普通人看得懂：
 
-按以下结构输出：
+**【运限总基调】**
+用一两句话概括【${info.caption}】这段时间是适合主动进攻、稳步积累还是收缩防守。
 
-**【运限定性】**
-一句话概括这段运限的整体基调（吉凶倾向、宜进宜守）。
+**【四化落宫与现实影响】**
+逐颗解释上面四化（${huaList}）落在原命盘与运限的哪一宫、在现实里对应什么机会或压力（如升迁、现金流、人际/感情变动）。
 
-**【四化落宫】**
-逐颗说明上面列出的四化分别落在哪一宫、对该宫主管领域的具体影响。
+**【重点关注宫位】**
+指出这段时间最核心的 2–3 个宫位（如运限命宫、财帛、官禄、夫妻等），说明主星与辅煞带来的实际影响。
 
-**【重点宫位】**
-这段运限里最值得关注的 2-3 个宫位，说明判断依据。
+**【阶段时间线与节奏提示】**
+结合所选时间节点（${info.caption}）及前后衔接的周期，说明这段时间里哪些阶段最值得发力、哪些节点容易踩坑。
 
-**【应事建议】**
-具体可执行的建议：该抓什么、该避什么。`,
+**【可执行行动建议】**
+用 1. 2. 3. 给出 3 条具体可落地的应对策略。`,
     });
   }, [startSection]);
 
@@ -719,8 +728,8 @@ export function useInsight(
     const sec = sectionsRef.current[key];
     startSection({
       key,
-      label: sec?.label ?? '追问',
-      hint: sec?.hint,
+      label: sec?.label ?? (key === 'chat' ? 'AI 对话' : '追问'),
+      hint: sec?.hint ?? (key === 'chat' ? '命盘自由问答' : undefined),
       prompt: trimmed,
       bubble: trimmed,
       append: true,
@@ -739,6 +748,108 @@ export function useInsight(
     startSection({ key, label: sec.label, hint: sec.hint, prompt: sec.lastPrompt, force: true });
   }, [activeKey, startSection]);
 
+  const refreshAllToTier = useCallback((nextPro: boolean) => {
+    const currentKey = activeKey;
+    startedRef.current.clear();
+    inflightRef.current.clear();
+    setSections({});
+    setDynamicKeys([]);
+
+    const targetTopic = TOPICS.find(t => t.key === currentKey);
+    if (targetTopic) {
+      startSection({
+        key: targetTopic.key,
+        label: targetTopic.label,
+        hint: targetTopic.hint,
+        prompt: TOPIC_PROMPTS[targetTopic.key],
+        force: true,
+      });
+      return;
+    }
+
+    if (nextPro && currentKey.startsWith('palace:')) {
+      const br = Number(currentKey.split(':')[1]);
+      const p = chartRef.current.palaces.find(item => item.branch === br);
+      if (p) {
+        startSection({
+          key: currentKey,
+          label: p.name.replace('宫', '') || '命宫',
+          hint: PALACE_ROLES[p.name] ?? PALACE_ROLES[`${normalizePalaceName(p.name)}宫`],
+          prompt: buildPalacePrompt(p),
+          force: true,
+        });
+        return;
+      }
+    }
+
+    setActiveKey(TOPICS[0].key);
+    startSection({
+      key: TOPICS[0].key,
+      label: TOPICS[0].label,
+      hint: TOPICS[0].hint,
+      prompt: TOPIC_PROMPTS.overview,
+      force: true,
+    });
+  }, [activeKey, startSection]);
+
+  const reanalyzeCurrentPro = useCallback(() => {
+    const sec = sectionsRef.current[activeKey];
+    const targetTopic = TOPICS.find(t => t.key === activeKey);
+    if (targetTopic) {
+      startSection({
+        key: targetTopic.key,
+        label: targetTopic.label,
+        hint: targetTopic.hint,
+        prompt: TOPIC_PROMPTS[targetTopic.key],
+        force: true,
+      });
+      return;
+    }
+    if (activeKey.startsWith('palace:')) {
+      const br = Number(activeKey.split(':')[1]);
+      const p = chartRef.current.palaces.find(item => item.branch === br);
+      if (p) {
+        startSection({
+          key: activeKey,
+          label: p.name.replace('宫', '') || '命宫',
+          hint: PALACE_ROLES[p.name] ?? PALACE_ROLES[`${normalizePalaceName(p.name)}宫`],
+          prompt: buildPalacePrompt(p),
+          force: true,
+        });
+        return;
+      }
+    }
+    if (sec?.lastPrompt) {
+      startSection({
+        key: activeKey,
+        label: sec.label,
+        hint: sec.hint,
+        prompt: sec.lastPrompt,
+        force: true,
+      });
+    }
+  }, [activeKey, startSection]);
+
+  const toggleDevPro = useCallback(async () => {
+    if (devBusy) return;
+    setDevBusy(true);
+    try {
+      const nextEnable = !proRef.current;
+      const res = await fetch('/api/dev/pro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enable: nextEnable }),
+      });
+      if (res.ok) {
+        await refreshEntitlements();
+        if (nextEnable) setUpsellKey(null);
+        refreshAllToTier(nextEnable);
+      }
+    } finally {
+      setDevBusy(false);
+    }
+  }, [devBusy, refreshEntitlements, refreshAllToTier]);
+
   const anyLoading = Object.values(sections).some(s => s.loading);
   const loadedCount = Object.values(sections).filter(s => s.messages.some(m => m.role === 'assistant' && m.content)).length;
 
@@ -756,6 +867,11 @@ export function useInsight(
     anyLoading,
     loadedCount,
     pro,
+    entitlementsReady,
+    devProAllowed,
+    devBusy,
+    toggleDevPro,
+    reanalyzeCurrentPro,
     quota,
     planInfo,
     upsellKey,
@@ -769,21 +885,36 @@ export function useInsight(
 
 interface InsightPanelProps {
   insight: InsightApi;
-  /** 命盘页左侧选中的宫位（点击盘面时同步高亮对应标签） */
+  /** 命盘页左侧选中的宫位（点击盘面时同步高亮对应标签或展示本地宫位摘要） */
   chart?: ZiweiChart;
+  selectedPalace?: Palace | null;
   onExport?: () => void;
   onReset?: () => void;
   exportHint?: string;
 }
 
-export default function InsightPanel({ insight, chart, onExport, onReset, exportHint }: InsightPanelProps) {
-  const { sections, dynamicKeys, activeKey, active, openTopic, openPalace, setActiveKey, ask, retry, anyLoading, loadedCount, quota, planInfo, upsellKey, dismissUpsell, refreshEntitlements, pro, requestUpgrade } = insight;
+export default function InsightPanel({ insight, chart, selectedPalace, onExport, onReset, exportHint }: InsightPanelProps) {
+  const { sections, dynamicKeys, activeKey, active, openTopic, openPalace, setActiveKey, ask, retry, anyLoading, loadedCount, quota, planInfo, upsellKey, dismissUpsell, refreshEntitlements, pro, devProAllowed, devBusy, toggleDevPro, reanalyzeCurrentPro, requestUpgrade } = insight;
   const [input, setInput] = useState('');
   const [mode, setMode] = useState<'analysis' | 'chat'>('analysis');
+  const lastAnalysisKey = useRef<string>(TOPICS[0].key);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [codeMsg, setCodeMsg] = useState('');
   const [codeBusy, setCodeBusy] = useState(false);
+
+  useEffect(() => {
+    if (activeKey !== 'chat') lastAnalysisKey.current = activeKey;
+  }, [activeKey]);
+
+  const switchMode = (next: 'analysis' | 'chat') => {
+    setMode(next);
+    if (next === 'chat') {
+      setActiveKey('chat');
+    } else {
+      setActiveKey(lastAnalysisKey.current || TOPICS[0].key);
+    }
+  };
 
   const submitCode = async () => {
     const code = codeInput.trim();
@@ -801,8 +932,8 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
         // 关键：不能 location.reload()，整页刷新会把已排好的命盘清空
         await refreshEntitlements();
         setCodeInput('');
-        setCodeMsg('已解锁，点击上方标签即可查看对应解读');
-        setTimeout(() => { dismissUpsell(); setCodeMsg(''); }, 1200);
+        setCodeMsg('已解锁专业版，正在生成深度解读…');
+        setTimeout(() => { dismissUpsell(); setCodeMsg(''); reanalyzeCurrentPro(); }, 900);
       } else {
         setCodeMsg(data.error ?? '核销失败，请稍后重试');
       }
@@ -866,18 +997,18 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
   return (
     <div className="card-glass relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
       {/* 头部：分析 / 对话 */}
-      <div className="flex flex-none items-center gap-2 px-3 py-2.5" style={{ borderBottom: '1px solid var(--bdr)' }}>
-        <div className="flex gap-1">
+      <div className="flex flex-none flex-wrap items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid var(--bdr)' }}>
+        <div className="flex gap-1.5">
           {([['analysis', '命盘分析'], ['chat', 'AI 对话']] as const).map(([k, label]) => (
             <button
               key={k}
               type="button"
-              onClick={() => setMode(k)}
-              className="rounded-lg px-3 py-1.5 text-[12px] font-medium transition-all"
+              onClick={() => switchMode(k)}
+              className="rounded-lg px-3.5 py-1.5 text-[14px] font-semibold transition-all"
               style={{
                 background: mode === k ? 'var(--ac-bg)' : 'transparent',
-                border: `1px solid ${mode === k ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                color: mode === k ? 'var(--ac)' : 'var(--tx-3)',
+                border: `1px solid ${mode === k ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
+                color: mode === k ? 'var(--ac)' : 'var(--tx-1)',
               }}
             >
               {label}
@@ -885,19 +1016,35 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
           ))}
         </div>
 
-        <div className="ml-auto flex items-center gap-2 text-[10px]" style={{ color: 'var(--tx-3)' }}>
+        <div className="ml-auto flex flex-wrap items-center gap-2 text-[12px]" style={{ color: 'var(--tx-2)' }}>
           {anyLoading && (
-            <span className="flex items-center gap-1.5" style={{ color: 'var(--ac)' }}>
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
+            <span className="flex items-center gap-1.5 font-medium" style={{ color: 'var(--ac)' }}>
+              <span className="h-2 w-2 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
               生成中
             </span>
           )}
-          {!anyLoading && loadedCount > 0 && <span>已生成 {loadedCount} 项</span>}
+          {!anyLoading && loadedCount > 0 && <span className="font-medium">已生成 {loadedCount} 项</span>}
           {planInfo && (
-            <span className="chip chip-ac !px-2 !py-0 !text-[9px]">{planInfo}</span>
+            <span className="chip chip-ac !px-2.5 !py-0.5 !text-[11.5px]">{planInfo}</span>
+          )}
+          {devProAllowed && (
+            <button
+              type="button"
+              disabled={devBusy}
+              onClick={() => void toggleDevPro()}
+              className="chip cursor-pointer !px-2.5 !py-0.5 !text-[11.5px] font-semibold"
+              style={
+                pro
+                  ? { color: 'var(--lu)', borderColor: 'var(--lu)', background: 'color-mix(in srgb, var(--lu) 10%, transparent)' }
+                  : { color: 'var(--ac)', borderColor: 'var(--ac-bdr)', background: 'var(--ac-bg)' }
+              }
+              title="本地开发调试专用：一键切换专业版与免费版权限"
+            >
+              {devBusy ? '切换中…' : pro ? '调试: 切回免费版' : '调试: 体验专业版'}
+            </button>
           )}
           {quota && (
-            <span className="chip !px-2 !py-0 !text-[9px]"
+            <span className="chip !px-2.5 !py-0.5 !text-[11.5px]"
               style={quota.remaining === 0 ? { color: 'var(--ji)', borderColor: 'var(--ji)' } : undefined}>
               今日剩余 {quota.remaining}/{quota.limit}
             </span>
@@ -905,12 +1052,12 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
           <button
             type="button"
             onClick={() => { setHistoryItems(loadAnalysisHistory()); setViewingRecord(null); setHistoryOpen(true); }}
-            className="btn-glass !px-2.5 !py-1 !text-[10px]"
+            className="btn-glass !px-3 !py-1 !text-[12.5px]"
           >
             历史
           </button>
           {onReset && (
-            <button type="button" onClick={onReset} className="btn-glass !px-2.5 !py-1 !text-[10px]">
+            <button type="button" onClick={onReset} className="btn-glass !px-3 !py-1 !text-[12.5px]">
               重新起盘
             </button>
           )}
@@ -918,7 +1065,7 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
             <button
               type="button"
               onClick={onExport}
-              className="btn-accent !px-3 !py-1 !text-[10px]"
+              className="btn-accent !px-3.5 !py-1.5 !text-[12.5px]"
               title={exportHint ?? '调用浏览器打印，另存为 PDF'}
             >
               ⬇ 导出 PDF
@@ -927,123 +1074,160 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
         </div>
       </div>
 
-      {/* 主题 / 宫位 标签 */}
+      {/* 主题 / 宫位 标签（单行横向排列，节省垂直空间） */}
       {mode === 'analysis' && (
-        <div className="flex-none px-3 pb-2.5 pt-2.5" style={{ borderBottom: '1px solid var(--bdr)' }}>
-          <div className="grid grid-cols-6 gap-1">
-            {TOPICS.map(topic => {
-              const isActive = activeKey === topic.key;
-              const sec = sections[topic.key];
-              const done = !!sec && sec.messages.some(m => m.role === 'assistant' && m.content) && !sec.loading;
-              return (
-                <button
-                  key={topic.key}
-                  type="button"
-                  onClick={() => openTopic(topic.key)}
-                  className="relative rounded-lg py-1.5 text-[11px] font-medium transition-all duration-150"
-                  style={{
-                    background: isActive ? 'var(--ac-bg)' : 'transparent',
-                    border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                    color: isActive ? 'var(--ac)' : done ? 'var(--tx-2)' : 'var(--tx-3)',
-                  }}
-                >
-                  {topic.label}
-                  {sec?.loading && (
-                    <span className="absolute right-1 top-1 h-1 w-1 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        <div
+          className="flex-none px-4 py-2.5 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap"
+          style={{ borderBottom: '1px solid var(--bdr)', scrollbarWidth: 'none' }}
+        >
+          {TOPICS.map(topic => {
+            const isActive = activeKey === topic.key;
+            const sec = sections[topic.key];
+            const done = !!sec && sec.messages.some(m => m.role === 'assistant' && m.content) && !sec.loading;
+            return (
+              <button
+                key={topic.key}
+                type="button"
+                onClick={() => openTopic(topic.key)}
+                className="relative flex-none rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all duration-150"
+                style={{
+                  background: isActive ? 'var(--ac-bg)' : 'var(--bg-1)',
+                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
+                  color: isActive ? 'var(--ac)' : done ? 'var(--tx-0)' : 'var(--tx-1)',
+                  fontWeight: isActive ? 600 : 500,
+                }}
+              >
+                {topic.label}
+                {sec?.loading && (
+                  <span className="absolute right-1 top-1 h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
+                )}
+              </button>
+            );
+          })}
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[9px] tracking-wider" style={{ color: 'var(--tx-3)' }}>宫位</span>
-            {PALACE_TABS.map(tab => {
-              const palace = palaceOf(tab.name);
-              const key = palace ? `palace:${palace.branch}` : '';
-              const isActive = !!key && activeKey === key;
-              const sec = key ? sections[key] : undefined;
-              const done = !!sec && sec.messages.some(m => m.role === 'assistant' && m.content) && !sec.loading;
-              const locked = !pro;   // 宫位主题全部属于专业版
-              return (
-                <button
-                  key={tab.name}
-                  type="button"
-                  disabled={!palace}
-                  onClick={() => {
-                    if (!palace) return;
-                    if (locked) requestUpgrade(key || 'palace');
-                    else openPalace(palace);
-                  }}
-                  className="relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] transition-colors disabled:opacity-40"
-                  style={{
-                    background: isActive ? 'var(--ac-bg)' : locked ? 'transparent' : 'var(--glass-bg-2)',
-                    border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                    color: isActive ? 'var(--ac)' : locked ? 'var(--tx-3)' : done ? 'var(--tx-2)' : 'var(--tx-3)',
-                    opacity: locked ? 0.55 : 1,
-                  }}
-                  title={locked ? '宫位解读为专业版功能' : undefined}
-                >
-                  {tab.label}
-                  {locked && <LockIcon />}
-                  {sec?.loading && (
-                    <span className="absolute right-0.5 top-0.5 h-1 w-1 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
-                  )}
-                </button>
-              );
-            })}
+          <span className="mx-1 h-4 w-px flex-none" style={{ background: 'var(--bdr-med)' }} />
+          <span className="text-[12px] font-semibold flex-none" style={{ color: 'var(--tx-2)' }}>宫位</span>
 
-            {sihuaSections.map(sec => {
-              const isActive = activeKey === sec.key;
-              return (
-                <button
-                  key={sec.key}
-                  type="button"
-                  onClick={() => setActiveKey(sec.key)}
-                  className="rounded-full px-2.5 py-1 text-[10px] transition-colors"
-                  style={{
-                    background: isActive ? 'var(--ac-bg)' : 'var(--glass-bg-2)',
-                    border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
-                    color: isActive ? 'var(--ac)' : 'var(--tx-3)',
-                  }}
-                >
-                  {sec.label}
-                </button>
-              );
-            })}
-          </div>
+          {PALACE_TABS.map(tab => {
+            const palace = palaceOf(tab.name);
+            const key = palace ? `palace:${palace.branch}` : '';
+            const isActive = !!key && activeKey === key;
+            const sec = key ? sections[key] : undefined;
+            const done = !!sec && sec.messages.some(m => m.role === 'assistant' && m.content) && !sec.loading;
+            const locked = !pro;   // 宫位主题全部属于专业版
+            return (
+              <button
+                key={tab.name}
+                type="button"
+                disabled={!palace}
+                onClick={() => {
+                  if (!palace) return;
+                  if (locked) requestUpgrade(key || 'palace');
+                  else openPalace(palace);
+                }}
+                className="relative flex-none inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors disabled:opacity-40"
+                style={{
+                  background: isActive ? 'var(--ac-bg)' : locked ? 'transparent' : 'var(--bg-1)',
+                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : locked ? 'var(--bdr)' : 'var(--bdr-med)'}`,
+                  color: isActive ? 'var(--ac)' : locked ? 'var(--tx-3)' : done ? 'var(--tx-0)' : 'var(--tx-1)',
+                  opacity: locked ? 0.55 : 1,
+                }}
+                title={locked ? '宫位解读为专业版功能' : undefined}
+              >
+                {tab.label}
+                {locked && <LockIcon size={10} />}
+                {sec?.loading && (
+                  <span className="absolute right-1 top-1 h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--ac)' }} />
+                )}
+              </button>
+            );
+          })}
+
+          {sihuaSections.map(sec => {
+            const isActive = activeKey === sec.key;
+            return (
+              <button
+                key={sec.key}
+                type="button"
+                onClick={() => setActiveKey(sec.key)}
+                className="flex-none rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors"
+                style={{
+                  background: isActive ? 'var(--ac-bg)' : 'var(--bg-1)',
+                  border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
+                  color: isActive ? 'var(--ac)' : 'var(--tx-1)',
+                }}
+              >
+                {sec.label}
+              </button>
+            );
+          })}
         </div>
       )}
 
       {/* 当前节内容 */}
-      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {active?.hint && (
-          <div className="mb-3 flex items-center gap-2">
-            <span className="text-[10px] tracking-wider" style={{ color: 'var(--tx-3)' }}>{active.hint}</span>
+      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        {/* 免费版点击盘面宫位时展示非阻断本地宫位速览卡 */}
+        {mode === 'analysis' && !pro && selectedPalace && (
+          <div
+            className="mb-4 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr-med)' }}
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[14px] font-bold" style={{ color: 'var(--tx-0)' }}>
+                  {STEMS[selectedPalace.stem]}{BRANCHES[selectedPalace.branch]} · {selectedPalace.name}
+                </span>
+                {selectedPalace.daXianAge && (
+                  <span className="chip !text-[11px]">{selectedPalace.daXianAge[0]}–{selectedPalace.daXianAge[1]}岁</span>
+                )}
+              </div>
+              <div className="text-[12.5px] leading-relaxed" style={{ color: 'var(--tx-1)' }}>
+                {selectedPalace.stars.filter(s => s.type === 'major').length > 0
+                  ? `主星：${selectedPalace.stars.filter(s => s.type === 'major').map(s => `${s.name}${s.brightnessRaw ? `(${s.brightnessRaw})` : ''}${s.siHua ? `[化${s.siHua}]` : ''}`).join('、')}`
+                  : `空宫（可借对宫 ${selectedPalace.borrowedFromName ?? '迁移宫'} 参断）`}
+                {selectedPalace.stars.filter(s => s.type === 'lucky' || s.type === 'sha').length > 0 && (
+                  <> · 辅煞：{selectedPalace.stars.filter(s => s.type === 'lucky' || s.type === 'sha').map(s => s.name).join('、')}</>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => requestUpgrade(`palace:${selectedPalace.branch}`)}
+              className="btn-glass flex-none !text-[12px]"
+              style={{ color: 'var(--ac)', borderColor: 'var(--ac-bdr)' }}
+            >
+              解锁 AI 深度解读此宫
+            </button>
+          </div>
+        )}
+
+        {active?.hint && mode !== 'chat' && (
+          <div className="mb-3.5 flex items-center gap-2.5">
+            <span className="text-[12.5px] font-medium tracking-wider" style={{ color: 'var(--tx-2)' }}>{active.hint}</span>
             <span className="h-px flex-1" style={{ background: 'var(--bdr)' }} />
           </div>
         )}
 
-        {extras && (
-          <div className="mb-5">
+        {mode === 'analysis' && extras && (
+          <div className="mb-6">
             {extras.scores.length >= 3 && (
-              <div className="card-inner flex flex-col items-center px-3 py-2">
-                <RadarChart scores={extras.scores} size={260} />
-                <p className="mt-1 text-center text-[9px]" style={{ color: 'var(--tx-3)' }}>
+              <div className="card-inner flex flex-col items-center px-4 py-3">
+                <RadarChart scores={extras.scores} size={270} />
+                <p className="mt-1.5 text-center text-[11.5px]" style={{ color: 'var(--tx-2)' }}>
                   六边形按本盘星曜、四化与辅煞的相对强弱示意，不是打分
                 </p>
               </div>
             )}
 
             {extras.cards.length > 0 && (
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
                 {extras.cards.map(card => (
-                  <div key={card.title} className="card-inner p-3">
-                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium" style={{ color: 'var(--ac)' }}>
+                  <div key={card.title} className="card-inner p-3.5">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: 'var(--ac)' }}>
                       <span aria-hidden>✦</span>
                       {card.title}
                     </div>
-                    <p className="text-[11px] leading-6" style={{ color: 'var(--tx-2)' }}>{card.body}</p>
+                    <p className="text-[13.5px] leading-[1.7]" style={{ color: 'var(--tx-1)' }}>{card.body}</p>
                   </div>
                 ))}
               </div>
@@ -1052,16 +1236,47 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
         )}
 
         {thinking && (
-          <div className="flex flex-col items-center justify-center gap-2 py-16">
-            <span className="text-2xl" style={{ color: 'var(--ac)', opacity: 0.25 }}>✦</span>
-            <span className="animate-pulse text-[11px]" style={{ color: 'var(--tx-3)' }}>正在推演…</span>
+          <div className="flex flex-col items-center justify-center gap-2.5 py-16">
+            <span className="text-3xl" style={{ color: 'var(--ac)', opacity: 0.4 }}>✦</span>
+            <span className="animate-pulse text-[14px] font-medium" style={{ color: 'var(--tx-2)' }}>正在推演…</span>
           </div>
         )}
 
-        {!thinking && !active && (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <span className="text-2xl" style={{ color: 'var(--ac)', opacity: 0.25 }}>✦</span>
-            <span className="text-[11px]" style={{ color: 'var(--tx-3)' }}>
+        {!thinking && !active && mode === 'chat' && (
+          <div className="flex h-full flex-col items-center justify-center gap-4 text-center px-2">
+            <div>
+              <span className="text-3xl block mb-2" style={{ color: 'var(--ac)' }}>✦</span>
+              <div className="text-[16px] font-bold mb-1" style={{ color: 'var(--tx-0)' }}>
+                命盘 AI 自由问答
+              </div>
+              <p className="text-[13.5px] max-w-md" style={{ color: 'var(--tx-2)' }}>
+                结合你当前排出的完整命盘、三方四正与大限流年，直接提问任何关心的方向。
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 max-w-md">
+              {[
+                '今年适合换工作或创业吗？',
+                '我命盘最大的优势和短板是什么？',
+                '感情婚姻需要注意哪些时机与磨合？',
+                '未来三年大限与流年走势如何？',
+              ].map(q => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => { ask(q); stickToBottom.current = true; }}
+                  className="btn-glass !text-[12.5px]"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!thinking && !active && mode !== 'chat' && (
+          <div className="flex h-full flex-col items-center justify-center gap-2.5 text-center">
+            <span className="text-3xl" style={{ color: 'var(--ac)', opacity: 0.4 }}>✦</span>
+            <span className="text-[14px]" style={{ color: 'var(--tx-2)' }}>
               选一个主题或宫位，生成对应解读
             </span>
           </div>
@@ -1070,10 +1285,10 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
         {active?.messages.map((msg, i) => {
           if (msg.role === 'user') {
             return (
-              <div key={i} className="mb-3 flex justify-end">
+              <div key={i} className="mb-4 flex justify-end">
                 <div
-                  className="max-w-[85%] rounded-xl px-3 py-2 text-[11px]"
-                  style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--ac)' }}
+                  className="max-w-[85%] rounded-xl px-4 py-2.5 text-[14px] font-medium leading-relaxed"
+                  style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)', color: 'var(--tx-0)' }}
                 >
                   {msg.content}
                 </div>
@@ -1084,10 +1299,10 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
           if (!shown) return null;
           const isLast = i === active.messages.length - 1;
           return (
-            <div key={i} className="mb-4">
+            <div key={i} className="mb-5">
               {i > 0 && (
-                <div className="mb-2 flex items-center gap-1.5 text-[9px] tracking-widest" style={{ color: 'var(--tx-3)' }}>
-                  <span style={{ color: 'var(--ac)', opacity: 0.5 }}>✦</span>
+                <div className="mb-2.5 flex items-center gap-1.5 text-[12px] font-medium tracking-widest" style={{ color: 'var(--tx-2)' }}>
+                  <span style={{ color: 'var(--ac)' }}>✦</span>
                   命理解读
                 </div>
               )}
@@ -1097,15 +1312,72 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
         })}
 
         {active?.error && (
-          <div className="mt-2 flex items-center gap-3">
-            <span className="text-[10px]" style={{ color: 'var(--ji)' }}>{active.error}</span>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="text-[13px] font-medium" style={{ color: 'var(--ji)' }}>{active.error}</span>
             <button type="button" onClick={retry} className="btn-glass">重试</button>
+          </div>
+        )}
+
+        {/* 专业版深度解析入口（放在解读底部，支持切换/重新生成） */}
+        {mode === 'analysis' && active && !active.loading && !active.error && lastAssistant && (
+          <div
+            className="mt-6 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{
+              background: active.tier === 'pro' && pro ? 'var(--bg-1)' : 'var(--ac-bg)',
+              border: `1px solid ${active.tier === 'pro' && pro ? 'var(--bdr-med)' : 'var(--ac-bdr)'}`,
+            }}
+          >
+            <div>
+              <div className="text-[13.5px] font-bold" style={{ color: 'var(--tx-0)' }}>
+                {pro
+                  ? active.tier === 'pro'
+                    ? '当前已展示专业版深度解析'
+                    : '当前内容为免费简短版，可立即升级为专业版深度解析'
+                  : '想看白话拆解 + 具体年龄年份时间线 + 行动方案？'}
+              </div>
+              <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--tx-2)' }}>
+                {pro
+                  ? '专业版包含「盘面依据 → 白话解读」、大限年份时间线与可执行行动建议。'
+                  : '专业版包含三方四正联动、大限与近三年时间线推演、十二宫位与四化详批。'}
+              </div>
+            </div>
+            {pro ? (
+              <button
+                type="button"
+                onClick={reanalyzeCurrentPro}
+                className={active.tier === 'pro' ? 'btn-glass !px-4 !py-2 !text-[13px] whitespace-nowrap' : 'btn-accent !px-5 !py-2 !text-[13px] whitespace-nowrap'}
+              >
+                {active.tier === 'pro' ? '↻ 重新生成专业版解析' : '✦ 生成专业版深度解析'}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 flex-none">
+                {devProAllowed && (
+                  <button
+                    type="button"
+                    disabled={devBusy}
+                    onClick={() => void toggleDevPro()}
+                    className="btn-accent !px-4 !py-2 !text-[13px] whitespace-nowrap"
+                  >
+                    {devBusy ? '切换中…' : '✦ 专业版深度解析（调试）'}
+                  </button>
+                )}
+                {!devProAllowed && (
+                  <button
+                    type="button"
+                    onClick={() => requestUpgrade(active.key)}
+                    className="btn-accent !px-4 !py-2 !text-[13px] whitespace-nowrap"
+                  >
+                    ✦ 解锁专业版解析
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* 追问（只作用于当前标签） */}
-      <div className="flex-none px-3 pb-3 pt-2" style={{ borderTop: '1px solid var(--bdr)' }}>
+      <div className="flex-none px-4 pb-3.5 pt-2.5" style={{ borderTop: '1px solid var(--bdr)' }}>
         <div className="flex gap-2">
           <input
             type="text"
@@ -1114,9 +1386,9 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
             placeholder={mode === 'chat' ? '问点什么，例如：今年适合换工作吗？' : `就「${active?.label ?? '当前主题'}」继续追问…`}
             disabled={active?.loading}
-            className="input-base !py-2 !text-[11px]"
+            className="input-base !py-2.5 !text-[14px]"
           />
-          <button type="button" onClick={handleSend} disabled={active?.loading || !input.trim()} className="btn-glass">
+          <button type="button" onClick={handleSend} disabled={active?.loading || !input.trim()} className="btn-glass !px-4 !text-[13.5px] whitespace-nowrap">
             {active?.loading ? '…' : '发送'}
           </button>
         </div>
@@ -1125,23 +1397,39 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
 
       {upsellKey && (
         <div className="absolute inset-0 z-40 flex items-center justify-center p-4"
-          style={{ background: 'rgba(10,14,24,0.35)', backdropFilter: 'blur(4px)' }}>
-          <div className="card-glass w-full max-w-sm p-5">
-            <div className="mb-1 text-[15px] font-semibold" style={{ color: 'var(--tx-0)' }}>升级专业版</div>
-            <p className="mb-4 text-[11.5px] leading-6" style={{ color: 'var(--tx-2)' }}>
-              感情、十二宫位、运限（大限/流年/流月/流日/流时）与四化解读为专业版功能。
-              免费可查看：排盘、命格总览、财运、事业、性格、健康。
+          style={{ background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)' }}>
+          <div className="card-glass w-full max-w-sm p-6">
+            <div className="mb-1.5 text-[17px] font-bold" style={{ color: 'var(--tx-0)' }}>升级专业版</div>
+            <p className="mb-4 text-[13.5px] leading-6" style={{ color: 'var(--tx-1)' }}>
+              十二宫位、运限（大限/流年/流月/流日/流时）、四化飞星与双人深度合盘为专业版功能（900 字+ 详批，每日 50 次）。
+              免费可查看：排盘、命格总览、财运、事业、感情、性格、健康与自由问答。
             </p>
+            {devProAllowed && (
+              <div className="mb-3.5 rounded-xl p-3 flex items-center justify-between gap-2"
+                style={{ background: 'var(--ac-bg)', border: '1px solid var(--ac-bdr)' }}>
+                <span className="text-[12.5px] font-medium" style={{ color: 'var(--tx-0)' }}>
+                  本地调试：一键体验全部专业版内容
+                </span>
+                <button
+                  type="button"
+                  disabled={devBusy}
+                  onClick={() => void toggleDevPro()}
+                  className="btn-accent !px-3 !py-1.5 !text-[12px] whitespace-nowrap"
+                >
+                  {devBusy ? '解锁中…' : '立即体验'}
+                </button>
+              </div>
+            )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/redeem-qr-v2.png" alt="微信收款码"
-              className="mx-auto mb-3 w-44 rounded-lg"
+              className="mx-auto mb-3.5 w-44 rounded-lg"
               style={{ border: '1px solid var(--bdr)' }} />
-            <div className="mb-2 space-y-1 text-[11px]" style={{ color: 'var(--tx-2)' }}>
-              <div className="flex justify-between"><span>包月 · 30 天</span><span style={{ color: 'var(--tx-0)' }}>¥9.9</span></div>
-              <div className="flex justify-between"><span>包季 · 90 天</span><span style={{ color: 'var(--tx-0)' }}>¥19.9</span></div>
-              <div className="flex justify-between"><span>永久 · 一次买断（最划算）</span><span style={{ color: 'var(--tx-0)' }}>¥39.9</span></div>
+            <div className="mb-2.5 space-y-1.5 text-[13px]" style={{ color: 'var(--tx-1)' }}>
+              <div className="flex justify-between"><span>包月 · 30 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥9.9</span></div>
+              <div className="flex justify-between"><span>包季 · 90 天</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥19.9</span></div>
+              <div className="flex justify-between"><span>永久 · 一次买断（最划算）</span><span className="font-semibold" style={{ color: 'var(--tx-0)' }}>¥39.9</span></div>
             </div>
-            <p className="mb-3 text-[10.5px] leading-5" style={{ color: 'var(--tx-3)' }}>
+            <p className="mb-3 text-[12px] leading-5" style={{ color: 'var(--tx-2)' }}>
               扫码付款（金额按上面套餐），备注写「你的微信名 + 套餐」（如 张三包月）。作者核对后会通知你领取。
               填入下方即可解锁，同一浏览器有效期 90 天。
             </p>
@@ -1150,20 +1438,20 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
               onChange={e => setCodeInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && submitCode()}
               placeholder="输入兑换码，如 ZW-7K3F9"
-              className="input-base mb-2 !py-2 !text-[12px]"
+              className="input-base mb-2.5 !py-2 !text-[13.5px]"
             />
             {codeMsg && (
-              <p className="mb-2 text-[10px]" style={{ color: 'var(--ji)' }}>{codeMsg}</p>
+              <p className="mb-2 text-[12px] font-medium" style={{ color: 'var(--ji)' }}>{codeMsg}</p>
             )}
-            <div className="mb-2 text-center text-[10px]" style={{ color: 'var(--tx-3)' }}>
+            <div className="mb-3 text-center text-[12px]" style={{ color: 'var(--tx-2)' }}>
               <a href="/pricing" className="underline">查看套餐详情</a> · <a href="/claim" className="underline">已付款，去领取兑换码</a>
             </div>
             <div className="flex gap-2">
-              <button type="button" className="btn-accent flex-1 !py-2 !text-[12px]"
+              <button type="button" className="btn-accent flex-1 !py-2.5 !text-[13.5px]"
                 disabled={codeBusy} onClick={submitCode}>
                 {codeBusy ? '核销中…' : '解锁'}
               </button>
-              <button type="button" className="btn-glass !py-2 !text-[12px]"
+              <button type="button" className="btn-glass !py-2.5 !text-[13.5px]"
                 onClick={dismissUpsell}>
                 稍后
               </button>
@@ -1175,8 +1463,8 @@ export default function InsightPanel({ insight, chart, onExport, onReset, export
       {/* 历史浮层：覆盖在面板上，不改动主内容区结构 */}
       {historyOpen && (
         <div
-          className="absolute inset-0 z-30 flex flex-col p-3"
-          style={{ background: 'var(--bg-0)' }}
+          className="absolute inset-0 z-30 flex flex-col p-4"
+          style={{ background: 'var(--bg-card)' }}
         >
           {viewingRecord ? (
             <AnalysisRecordView item={viewingRecord} onBack={() => setViewingRecord(null)} />

@@ -18,7 +18,7 @@ export interface InlineSpan {
 export type AiBlock =
   | { kind: 'section'; title: string }
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
-  | { kind: 'bullet'; spans: InlineSpan[] }
+  | { kind: 'bullet'; spans: InlineSpan[]; num?: string }
   | { kind: 'text'; spans: InlineSpan[] }
   | { kind: 'blank' };
 
@@ -50,10 +50,13 @@ export function parseAiMarkdown(raw: string): AiBlock[] {
       continue;
     }
 
-    // **【命格定性】**
-    const section = trimmed.match(/^\*\*【(.+?)】\*\*$/);
+    // **【命格定性】** 或 **【命格定性】** 同行正文
+    const section = trimmed.match(/^\*\*【(.+?)】\*\*(?:\s*(.+))?$/);
     if (section) {
       blocks.push({ kind: 'section', title: section[1] });
+      if (section[2]?.trim()) {
+        blocks.push({ kind: 'text', spans: splitInline(section[2].trim()) });
+      }
       continue;
     }
 
@@ -68,10 +71,16 @@ export function parseAiMarkdown(raw: string): AiBlock[] {
       continue;
     }
 
-    // - 列表项
+    // - 列表项 或 1. / 1、 有序列表项
     const bullet = trimmed.match(/^[-*·]\s+(.+)$/);
     if (bullet) {
       blocks.push({ kind: 'bullet', spans: splitInline(bullet[1]) });
+      continue;
+    }
+
+    const ordered = trimmed.match(/^(\d+)[.、]\s+(.+)$/);
+    if (ordered) {
+      blocks.push({ kind: 'bullet', num: ordered[1], spans: splitInline(ordered[2]) });
       continue;
     }
 

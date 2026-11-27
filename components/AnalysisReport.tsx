@@ -4,6 +4,7 @@ import type { ZiweiChart } from '@/lib/ziwei/types';
 import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
 import { detectPatterns, getMingGongSummary } from '@/lib/ziwei/patterns';
 import { parseAiMarkdown } from '@/lib/ai/markdown-lite';
+import { stripMachineSections } from '@/lib/ai/radar';
 import ReportChartGrid from './ReportChartGrid';
 import type { InsightSection } from './InsightPanel';
 
@@ -143,7 +144,9 @@ export default function AnalysisReport({ chart, sections }: AnalysisReportProps)
                   </p>
                 );
               }
-              return <ReportAiText key={i} text={msg.content} />;
+              const content = section.key === 'overview' ? stripMachineSections(msg.content) : msg.content;
+              if (!content.trim()) return null;
+              return <ReportAiText key={i} text={content} />;
             })}
           </div>
         ))

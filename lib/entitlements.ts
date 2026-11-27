@@ -8,7 +8,7 @@
  * 这里的 localStorage 只是本地演示，用户可自行篡改，不能作为收费依据。
  */
 
-export const FREE_TOPIC_KEYS = ['overview', 'wealth', 'career', 'love', 'personality', 'health'] as const;
+export const FREE_TOPIC_KEYS = ['overview', 'wealth', 'career', 'love', 'personality', 'health', 'chat'] as const;
 
 export function isFreeKey(key: string): boolean {
   return (FREE_TOPIC_KEYS as readonly string[]).includes(key);
