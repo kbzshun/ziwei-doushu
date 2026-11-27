@@ -280,7 +280,16 @@ export default function ChartWorkspace({
                 <button
                   key={v.key}
                   type="button"
-                  onClick={() => update({ view: v.key })}
+                  onClick={() => {
+                    if (selection.view === v.key && v.key !== 'mingpan') {
+                      insight.openPeriod(selection, overlay);
+                    } else if (v.key === 'mingpan') {
+                      update({ view: 'mingpan' });
+                      insight.openTopic('overview');
+                    } else {
+                      update({ view: v.key });
+                    }
+                  }}
                   className="chart-left-tab"
                   data-active={isActive ? '1' : '0'}
                   style={
