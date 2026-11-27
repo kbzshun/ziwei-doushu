@@ -22,15 +22,16 @@ export type AiBlock =
   | { kind: 'text'; spans: InlineSpan[] }
   | { kind: 'blank' };
 
-/** 把 `**加粗**` 切成普通片段与加粗片段 */
+/** 把 `**加粗**` 切成普通片段与加粗片段，同时清理不成对的多余 `**` */
 function splitInline(line: string): InlineSpan[] {
   const spans: InlineSpan[] = [];
   const parts = line.split(/\*\*(.+?)\*\*/g);
   parts.forEach((part, i) => {
-    if (!part) return;
-    spans.push({ text: part, bold: i % 2 === 1 });
+    const cleaned = i % 2 === 1 ? part : part.replace(/\*\*/g, '');
+    if (!cleaned) return;
+    spans.push({ text: cleaned, bold: i % 2 === 1 });
   });
-  return spans.length > 0 ? spans : [{ text: line, bold: false }];
+  return spans.length > 0 ? spans : [{ text: line.replace(/\*\*/g, ''), bold: false }];
 }
 
 const PLAIN_PREFIX_RE = /^(?:[-*·]\s+|\d+[.、]\s+)?(?:\*\*)?白话解读(?:\*\*)?[：:—–-]+\s*(.*)$/;
@@ -105,6 +106,11 @@ export function parseAiMarkdown(raw: string): AiBlock[] {
 
     if (!trimmed) {
       blocks.push({ kind: 'blank' });
+      continue;
+    }
+
+    // 过滤模型跨行加粗遗留的孤立 ** / *** 行
+    if (/^\*{2,3}$/.test(trimmed)) {
       continue;
     }
 
