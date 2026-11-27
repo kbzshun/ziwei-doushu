@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   let order = '';
   try {
     const body = (await req.json()) as { order?: string };
-    order = (body.order ?? '').trim().toUpperCase();
+    order = (body.order ?? '').replace(/\s+/g, '').toUpperCase();
   } catch {
     return NextResponse.json({ ok: false, error: '参数错误' }, { status: 400 });
   }

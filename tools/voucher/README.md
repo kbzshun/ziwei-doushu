@@ -30,9 +30,11 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `gen <数量> [套餐]` | 生成兑换码，套餐可选 `month` / `quarter` / `forever`，默认 `quarter` |
+| `sell <订单号> [套餐]` | **一步完成**：生成 1 个码并绑定订单号（默认 `forever`），写入 `orders.csv` |
+| `gen <数量> [套餐]` | 批量生成兑换码，套餐可选 `once` / `forever`（兼容老的 `month` / `quarter`），默认 `once` |
+| `export [套餐]` | 导出可用兑换码（每行一个，可按 `once` / `forever` 过滤） |
 | `list` | 列出全部码：套餐、状态、订单号、使用时间 |
-| `bind <订单号> <兑换码>` | 把订单号与兑换码绑定，用户可凭订单号自助取码 |
+| `bind <订单号> <兑换码>` | 把订单号与兑换码绑定，用户可凭订单号在 `/claim` 自助取码 |
 | `redeem <兑换码>` | 测试核销（**会真的消耗一个码**） |
 | `revoke [订单号/兑换码]` | 停用订单：带参数停用单个，不带参数停用全部历史订单 |
 | `restore <订单号/兑换码>` | 撤销停用，恢复该订单的访问 |
@@ -45,10 +47,25 @@
 
 ## 使用示例
 
-### 1. 生成包月码
+### 1. 一步发码并绑定（最常用）
+
+看到微信收款备注（如 `张三永久` 或 `李四单次`）后，直接运行一条命令：
 
 ```bash
-./tools/voucher/voucher.sh gen 5 month
+# 永久套餐（默认 forever）
+./tools/voucher/voucher.sh sell 张三永久 forever
+
+# 单次 7 天套餐
+./tools/voucher/voucher.sh sell 李四单次 once
+```
+
+输出会显示生成的兑换码和绑定结果，客户直接在 `/claim` 输入 `张三永久` 即可看到兑换码并点「一键激活」。
+
+### 2. 批量生成与导出
+
+```bash
+./tools/voucher/voucher.sh gen 5 once
+./tools/voucher/voucher.sh export once
 ```
 
 输出：
@@ -92,36 +109,31 @@ ZWM-9YA3V      包月  已用  -                11-09 15:02
 
 ## 完整操作流程（生成 → 绑定 → 查看）
 
-用户在付款备注里写的是「**微信名 + 套餐**」，例如 `张三包月`。这一串就是订单号，`bind` 时原样填进去。
+用户在付款备注里写的是「**微信名 + 套餐**」，例如 `张三永久`。这一串就是订单号，`sell` 或 `bind` 时原样填进去（支持自动忽略空格）。
 
 ```bash
-# ① 生成 1 个包月码（码前缀 ZWM 表示包月）
-./tools/voucher/voucher.sh gen 1 month
-# → {"ok":true,"codes":["ZWM-BZXUB"]}
+# 方式一（推荐）：一步生成并绑定
+./tools/voucher/voucher.sh sell 张三永久 forever
 
-# ② 把「订单号 → 兑换码」绑定，用户即可自助领取
-./tools/voucher/voucher.sh bind 张三包月 ZWM-BZXUB
-# → {"ok":true,"order":"张三包月","code":"ZWM-BZXUB"}
+# 方式二：分步生成与绑定
+./tools/voucher/voucher.sh gen 1 forever
+# → {"ok":true,"codes":["ZWF-BZXUB"]}
+./tools/voucher/voucher.sh bind 张三永久 ZWF-BZXUB
+# → {"ok":true,"order":"张三永久","code":"ZWF-BZXUB"}
 
 # ③ 查看全部码
 ./tools/voucher/voucher.sh list
-
-# ④ （可选）核销测试：确认这个码能正常兑换，注意会消耗掉它
-./tools/voucher/voucher.sh redeem ZWM-BZXUB
 ```
 
-然后告诉用户：
-
-> 打开 `https://你的域名/claim`，输入订单号 `张三包月`，页面会直接显示兑换码；
-> 回排盘页点付费功能，输入该码即可解锁。
+然后用户自己打开 `https://你的域名/claim`，输入订单号 `张三永久`，页面会显示兑换码并提供「一键激活当前浏览器」按钮。
 
 ### 套餐前缀对照
 
 | 套餐 | 前缀 | 示例 |
 | --- | --- | --- |
-| 包月 ¥9.9 | `ZWM` | `ZWM-BZXUB` |
-| 包季 ¥19.9 | `ZWQ` | `ZWQ-UREJ4` |
-| 永久 ¥39.9 | `ZWF` | `ZWF-X7K2P` |
+| 单次 ¥9.9（7天） | `ZWO` | `ZWO-BZXUB` |
+| 永久 ¥99 | `ZWF` | `ZWF-X7K2P` |
+| 老套餐（包月/包季） | `ZWM` / `ZWQ` | `ZWM-BZXUB` |
 
 > 部署前生成的老码是 `ZW-` 开头，没有套餐标识，按包季处理。
 
@@ -197,18 +209,17 @@ ZWM-9YA3V      包月  已用  -                11-09 15:02
 
 | 套餐 id | 价格 | 解锁时长 |
 | --- | --- | --- |
-| `month` | ¥9.9 | 30 天 |
-| `quarter` | ¥19.9 | 90 天 |
-| `forever` | ¥39.9 | 3650 天（按 10 年计） |
+| `once` | ¥9.9 | 7 天 |
+| `forever` | ¥99 | 3650 天（按 10 年计） |
+| `month` / `quarter`（历史兼容） | - | 30 天 / 90 天 |
 
 ## 发货流程
 
-1. 用户微信扫码付款（备注「微信名 + 套餐」，如 `张三包月`）；
-2. 你核对金额与到账；
-3. `gen 1 <套餐>` 生成一个码；
-4. `bind 张三包月 <码>` 绑定订单号；
-5. 告诉用户去 `/claim` 输入订单号自助取码，或直接把码发给他；
-6. 需要作废时 `revoke 张三包月`。
+1. 用户微信扫码付款（备注「微信名 + 套餐」，如 `张三永久`）；
+2. 你核对微信收款通知中的金额与备注；
+3. 运行 `./tools/voucher/voucher.sh sell 张三永久 forever` 一步生成并绑定；
+4. 用户在 `/claim` 输入 `张三永久`，直接点击「一键激活」即可解锁；
+5. 需要作废时运行 `./tools/voucher/voucher.sh revoke 张三永久`。
 
 ## 常见问题
 

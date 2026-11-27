@@ -2,7 +2,8 @@
 # 兑换码（voucher）管理工具 — 本地使用，勿提交到公开仓库
 #
 # 用法：
-#   ./tools/voucher/voucher.sh gen 50 once       # 生成 50 个单次（7天）码
+#   ./tools/voucher/voucher.sh sell 张三永久 forever  # 一步完成：生成永久码并绑定订单号
+#   ./tools/voucher/voucher.sh gen 50 once           # 生成 50 个单次（7天）码
 #   ./tools/voucher/voucher.sh gen 50 forever    # 生成 50 个永久码
 #   ./tools/voucher/voucher.sh export once       # 导出可用单次码（每行一个）
 #   ./tools/voucher/voucher.sh list              # 查看全部码与使用状态
@@ -159,29 +160,41 @@ for c in rows:
 '
     ;;
 
-  bind)
-    order="${2:?用法: ./voucher.sh bind 订单号 ZW-XXXX}"
-    code="${3:?用法: ./voucher.sh bind 订单号 ZW-XXXX}"
-    curl -sS -X POST "$BASE_URL/api/admin/claim" \
+  sell)
+    order="${2:?用法: ./tools/voucher/voucher.sh sell 订单号 [once|forever]}"
+    plan="${3:-forever}"
+    gen_out=$(curl -sS -X POST "$BASE_URL/api/admin/codes" \
       -H "Authorization: Bearer $ADMIN_TOKEN" \
       -H 'Content-Type: application/json' \
-      -d "{\"order\":\"$order\",\"code\":\"$code\"}" | python3 -m json.tool
+      -d "{\"count\":1,\"plan\":\"$plan\"}")
+    code=$(echo "$gen_out" | python3 -c 'import sys,json; d=json.load(sys.stdin); print((d.get("codes") or [""])[0]) if d.get("ok") else sys.exit(1)') || {
+      echo "$gen_out" >&2
+      exit 1
+    }
+    bind_out=$(curl -sS -X POST "$BASE_URL/api/admin/claim" \
+      -H "Authorization: Bearer $ADMIN_TOKEN" \
+      -H 'Content-Type: application/json' \
+      -d "{\"order\":\"$order\",\"code\":\"$code\"}")
+    echo "$bind_out" | python3 -m json.tool
+    echo "$bind_out" | python3 -c 'import sys,json; sys.exit(0 if json.load(sys.stdin).get("ok") else 1)' || exit 1
+    printf '%s,%s,%s\n' "$order" "$code" "$(date '+%Y-%m-%d %H:%M')" >> "$(dirname "$0")/orders.csv"
+    echo "已完成生成并绑定：用户访问 $BASE_URL/claim 输入 $order 即可取码（$code）"
+    ;;
+  bind)
+    order="${2:?用法: ./tools/voucher/voucher.sh bind 订单号 ZW-XXXX}"
+    code="${3:?用法: ./tools/voucher/voucher.sh bind 订单号 ZW-XXXX}"
+    out=$(curl -sS -X POST "$BASE_URL/api/admin/claim" \
+      -H "Authorization: Bearer $ADMIN_TOKEN" \
+      -H 'Content-Type: application/json' \
+      -d "{\"order\":\"$order\",\"code\":\"$code\"}")
+    echo "$out" | python3 -m json.tool
+    echo "$out" | python3 -c 'import sys,json; sys.exit(0 if json.load(sys.stdin).get("ok") else 1)' || exit 1
     # 本地订单簿：即使线上核销覆盖了记录，也能还原订单号
     printf '%s,%s,%s\n' "$order" "$code" "$(date '+%Y-%m-%d %H:%M')" >> "$(dirname "$0")/orders.csv"
     echo "已绑定：用户访问 $BASE_URL/claim 输入 $order 即可取码"
     ;;
-
-  bind)
-    order="${2:?用法: ./voucher.sh bind 订单号 ZW-XXXX}"
-    code="${3:?用法: ./voucher.sh bind 订单号 ZW-XXXX}"
-    curl -sS -X POST "$BASE_URL/api/admin/claim" \
-      -H "Authorization: Bearer $ADMIN_TOKEN" \
-      -H 'Content-Type: application/json' \
-      -d "{\"order\":\"$order\",\"code\":\"$code\"}" | python3 -m json.tool
-    echo "已绑定：用户访问 $BASE_URL/claim 输入 $order 即可取码"
-    ;;
   redeem)
-    code="${2:?用法: ./scripts/codes.sh redeem ZW-XXXXX}"
+    code="${2:?用法: ./tools/voucher/voucher.sh redeem ZW-XXXXX}"
     curl -sS -X POST "$BASE_URL/api/redeem" \
       -H 'Content-Type: application/json' \
       -d "{\"code\":\"$code\"}" | python3 -m json.tool
@@ -267,6 +280,6 @@ for c in d.get("codes", []):
 ' "$want_plan"
     ;;
   *)
-    echo "用法: $0 {gen [数量] [once|forever|month|quarter] | export [once|forever] | list | bind 订单号 兑换码 | redeem 兑换码 | purge-used [--yes] | revoke [兑换码/订单号] | restore 兑换码/订单号 | revoke-status [Code] | stats [天数] | ips [条数] [日期] | del 兑换码 | clean}"; exit 1
+    echo "用法: $0 {sell 订单号 [once|forever] | gen [数量] [once|forever|month|quarter] | export [once|forever] | list | bind 订单号 兑换码 | redeem 兑换码 | purge-used [--yes] | revoke [兑换码/订单号] | restore 兑换码/订单号 | revoke-status [Code] | stats [天数] | ips [条数] [日期] | del 兑换码 | clean}"; exit 1
     ;;
 esac
