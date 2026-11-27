@@ -11,8 +11,9 @@ interface AiContentProps {
 
 /**
  * AI 解读正文渲染。
- * 屏幕上的视觉稿：`**【小标题】**` → 主题色小标题，`**加粗**` → 高亮文字。
- * 打印时走 AnalysisReport 的同源解析，不共用这里的配色。
+ * - `**【小标题】**` → 主题色小标题
+ * - `白话解读：...` → 独立换行、左侧强调线与深色加粗文字凸显
+ * - `**加粗**` → 高亮文字
  */
 export default function AiContent({ text, streaming, size = 'sm' }: AiContentProps) {
   const blocks = parseAiMarkdown(text);
@@ -55,6 +56,30 @@ export default function AiContent({ text, streaming, size = 'sm' }: AiContentPro
           );
         }
 
+        if (block.kind === 'plain') {
+          return (
+            <div
+              key={i}
+              className={`my-1.5 rounded-r-lg px-3.5 py-2 ${body}`}
+              style={{
+                background: 'var(--bg-1)',
+                borderLeft: '3px solid var(--ac)',
+                color: 'var(--tx-0)',
+                fontWeight: 500,
+              }}
+            >
+              <span className="mr-1.5 font-bold" style={{ color: 'var(--ac)' }}>
+                白话解读：
+              </span>
+              {block.spans.map((s, j) =>
+                s.bold
+                  ? <strong key={j} className="font-bold" style={{ color: 'var(--tx-0)' }}>{s.text}</strong>
+                  : <span key={j}>{s.text}</span>,
+              )}
+            </div>
+          );
+        }
+
         if (block.kind === 'bullet') {
           return (
             <div key={i} className={`flex gap-2.5 ${body}`} style={{ color: 'var(--tx-1)' }}>
@@ -80,7 +105,7 @@ export default function AiContent({ text, streaming, size = 'sm' }: AiContentPro
         }
 
         return (
-          <p key={i} className={body} style={{ color: 'var(--tx-1)' }}>
+          <p key={i} className={body} style={{ color: 'var(--tx-2)' }}>
             {block.spans.map((s, j) =>
               s.bold
                 ? <strong key={j} className="font-semibold" style={{ color: 'var(--tx-0)' }}>{s.text}</strong>

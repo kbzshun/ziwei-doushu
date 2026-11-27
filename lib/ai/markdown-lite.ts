@@ -3,11 +3,9 @@
  *
  * 模型按提示词返回的格式固定为：
  *   **【小标题】**
- *   正文，**加粗**强调
- *   - 列表项
- *
- * 这里只做「分块 + 加粗」两级解析，不引入 markdown 依赖：
- * 屏幕上由 AiContent 渲染成金色小标题，打印时由 AnalysisReport 渲染成 h3/strong。
+ *   盘面依据：...
+ *   **白话解读**：...（若模型偶发写在同一行，这里也会自动拆成独立段落）
+ *   - 列表项 / 1. 编号项
  */
 
 export interface InlineSpan {
@@ -19,6 +17,7 @@ export type AiBlock =
   | { kind: 'section'; title: string }
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
   | { kind: 'bullet'; spans: InlineSpan[]; num?: string }
+  | { kind: 'plain'; spans: InlineSpan[] }
   | { kind: 'text'; spans: InlineSpan[] }
   | { kind: 'blank' };
 
@@ -31,6 +30,58 @@ function splitInline(line: string): InlineSpan[] {
     spans.push({ text: part, bold: i % 2 === 1 });
   });
   return spans.length > 0 ? spans : [{ text: line, bold: false }];
+}
+
+const PLAIN_PREFIX_RE = /^(?:[-*·]\s+|\d+[.、]\s+)?(?:\*\*)?白话解读(?:\*\*)?[：:—–-]+\s*(.*)$/;
+const INLINE_PLAIN_SPLIT_RE = /\s*(?=(?:\*\*)?白话解读(?:\*\*)?[：:—–-]+)/;
+
+function pushContentLine(trimmed: string, blocks: AiBlock[]): void {
+  if (!trimmed) return;
+
+  // 若一行中同时包含前面的依据与后面的「白话解读」，自动拆成两段，保证白话解读另起一行
+  const segments = trimmed.split(INLINE_PLAIN_SPLIT_RE).map(s => s.trim()).filter(Boolean);
+  if (segments.length > 1) {
+    for (const seg of segments) {
+      pushContentLine(seg, blocks);
+    }
+    return;
+  }
+
+  // 独立「白话解读」行
+  const plainMatch = trimmed.match(PLAIN_PREFIX_RE);
+  if (plainMatch) {
+    const body = plainMatch[1]?.trim() ?? '';
+    if (body) {
+      blocks.push({ kind: 'plain', spans: splitInline(body) });
+    }
+    return;
+  }
+
+  // ### 三级标题
+  const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+  if (heading) {
+    blocks.push({
+      kind: 'heading',
+      level: heading[1].length as 1 | 2 | 3,
+      text: heading[2].trim(),
+    });
+    return;
+  }
+
+  // - 列表项 或 1. / 1、 有序列表项
+  const bullet = trimmed.match(/^[-*·]\s+(.+)$/);
+  if (bullet) {
+    blocks.push({ kind: 'bullet', spans: splitInline(bullet[1]) });
+    return;
+  }
+
+  const ordered = trimmed.match(/^(\d+)[.、]\s+(.+)$/);
+  if (ordered) {
+    blocks.push({ kind: 'bullet', num: ordered[1], spans: splitInline(ordered[2]) });
+    return;
+  }
+
+  blocks.push({ kind: 'text', spans: splitInline(trimmed) });
 }
 
 export function parseAiMarkdown(raw: string): AiBlock[] {
@@ -55,36 +106,12 @@ export function parseAiMarkdown(raw: string): AiBlock[] {
     if (section) {
       blocks.push({ kind: 'section', title: section[1] });
       if (section[2]?.trim()) {
-        blocks.push({ kind: 'text', spans: splitInline(section[2].trim()) });
+        pushContentLine(section[2].trim(), blocks);
       }
       continue;
     }
 
-    // ### 三级标题
-    const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
-    if (heading) {
-      blocks.push({
-        kind: 'heading',
-        level: heading[1].length as 1 | 2 | 3,
-        text: heading[2].trim(),
-      });
-      continue;
-    }
-
-    // - 列表项 或 1. / 1、 有序列表项
-    const bullet = trimmed.match(/^[-*·]\s+(.+)$/);
-    if (bullet) {
-      blocks.push({ kind: 'bullet', spans: splitInline(bullet[1]) });
-      continue;
-    }
-
-    const ordered = trimmed.match(/^(\d+)[.、]\s+(.+)$/);
-    if (ordered) {
-      blocks.push({ kind: 'bullet', num: ordered[1], spans: splitInline(ordered[2]) });
-      continue;
-    }
-
-    blocks.push({ kind: 'text', spans: splitInline(trimmed) });
+    pushContentLine(trimmed, blocks);
   }
 
   return blocks;
