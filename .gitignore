@@ -13,3 +13,7 @@ scripts/ledger.csv
 tools/voucher/ledger.csv
 tools/voucher/.local.env
 tools/voucher/orders.csv
+
+# WorkBuddy 部署产物（平台本地状态，勿提交）
+.workbuddy/
+.wbapp_*.genie
