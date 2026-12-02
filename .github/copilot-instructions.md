@@ -45,8 +45,11 @@ npm run typecheck                           # tsc --noEmit
 npm test                                    # 全量排盘回归（串联用例，以 package.json 为准）
 npx tsx scripts/regression/dst-cn.test.ts   # 只跑单个用例
 npm run dev                                 # 本地开发
-npm run build                               # 构建（Netlify 用同一套）
+npm run build                               # 构建（直跑会撞 Next 安全 nudge，见 deploy skill）
+npm run deploy                              # 本地构建 + 上传 Netlify（发布唯一入口）
 ```
+
+发布流程（三道闸验证 → 上传 → 线上冒烟 → 留痕）见 [`.github/skills/local-build-deploy/SKILL.md`](skills/local-build-deploy/SKILL.md)，部署规则见 [`.github/instructions/ziwei-doushu-deploy.instructions.md`](instructions/ziwei-doushu-deploy.instructions.md)。**`git push` 不会触发线上构建**，站点已关闭云端构建。
 
 改完至少跑 `npm run typecheck` + 受影响的那个回归用例；**凡改动排盘结果的，必须跑全量 `npm test`**。
 

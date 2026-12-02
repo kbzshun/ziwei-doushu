@@ -17,3 +17,6 @@ tools/voucher/orders.csv
 # WorkBuddy 部署产物（平台本地状态，勿提交）
 .workbuddy/
 .wbapp_*.genie
+
+# Netlify CLI 本地构建/链接状态（产物与站点 ID，勿提交）
+.netlify/
