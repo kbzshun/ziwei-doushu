@@ -151,6 +151,37 @@ bash .github/skills/local-build-deploy/scripts/smoke.sh
 
 优先保留证据（deploy id、原始日志、退出码），按「四个部署阻塞点」表逐层判定。需要回滚用 `netlify api restoreSiteDeploy` 指回已知可用 deploy，说明回滚目标和影响后再执行。
 
+## 线上「页面能打开但 AI 不能用」的排查顺序
+
+站点 200 只证明静态产物和路由正常，AI 解读走的是**运行时**链路。按下面顺序查，不要一上来怀疑 `DEEPSEEK_API_KEY`。
+
+| 步 | 命令 / 位置 | 判定 |
+|---|---|---|
+| 0 | `curl -i https://<域名>/api/usage` | 接口本身不该挂。返回 JSON 说明 Functions 层活着、KV 也通 |
+| 1 | 看 `used` / `limit` / `remaining` | `remaining: 0` → 免费额度当天已用尽，这是**设计行为**不是故障。第 6 次才拦（`used > limit`） |
+| 2 | `curl -X POST .../api/interpret -d '{"feature":"heming",...}'` | `403 {"error":"pro-required"}` → 付费功能未授权，属权益判定，与 Key 无关 |
+| 3 | 正常图表 POST `/api/interpret` | `429 {"error":"limit-reached"}` → 额度；`500` 且空 body → 多半是 `formatChartForAI` 收到残缺 chart；`200` + SSE 中文流 → 链路完全正常 |
+| 4 | 以上都正常但用户仍说「不能用」 | 那是**前端 429/403 没分支**导致落到泛化文案，去查组件错误处理，不是后端 |
+| 5 | 才轮到 `DEEPSEEK_API_KEY` | 只有出现 `AI 服务未配置` / 上游超时 / SSE 首包为空才怀疑 Key 或代理 |
+
+实测基线（2026-12-02，生产 deploy `6b0fd70a00f2aa0a92ecd2c1`）：
+
+```
+GET  /api/usage                    → {"pro":false,"used":14,"limit":5,"remaining":0}
+POST /api/interpret  真实 chart     → 200 + SSE 中文流
+POST /api/interpret  feature=heming → 403 {"error":"pro-required"}
+```
+
+**结论口径**：`remaining: 0` 时用户看到的「AI 不能用」是额度耗尽，不是配置错误；恢复手段是等 UTC+8 零点、换网络出口或走付费/兑换码，不是改 Key。
+
+### 限流桶键：只采信不可伪造的来源
+
+`lib/usage.ts` 的 `clientIp()` 按 `x-nf-client-connection-ip` → `x-forwarded-for` **最后一跳** → `x-real-ip` → `unknown` 取值。
+
+- `x-nf-client-connection-ip` 由 Netlify 注入。依据在本地依赖而非官方文档：`netlify-cli/dist/lib/functions/server.js` 在 `{...request.headers}` **之后**覆盖写入该头，客户端改不动；
+- `x-forwarded-for` 只能取**最后一跳**。取第一跳等于把限流桶键交给请求方，实测伪造该头可连续绕过 5 次/天免费额度（第 6 次才 429），付费墙形同虚设；
+- 该口径由 `scripts/regression/client-ip.test.ts` 锁死，改动 `clientIp` 必须同步改测试，不得「优化」回取第一跳。
+
 ## 项目参考
 
 - 本地部署操作、环境变量和已知限制：[`docs/deploy/本地部署手册.md`](../../docs/deploy/本地部署手册.md)
