@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 # 本地构建 + Netlify 上传发布（不消耗 Netlify 云端构建分钟）
 #
+# 推荐流程（省钱，见 .github/skills/local-build-deploy/SKILL.md）：
+#   1. npm run typecheck && npm test        # 本地三道闸
+#   2. npm run deploy:credits               # 先看还有多少 credits
+#   3. npm run deploy:draft                 # 传草稿（0 credits），打印预览 URL
+#   4. BASE=<预览URL> bash .../smoke.sh     # 冒烟草稿
+#   5. npm run deploy -- --promote <DEPLOY_ID>  # 提升为生产（15 credits）
+#   6. bash .../smoke.sh                    # 生产冒烟
+#
 # 用法：
-#   npm run deploy                    # 构建并发布到生产
+#   npm run deploy                    # 构建并直接发布到生产（旧路径，一步到位）
 #   SITE_URL=https://xxx npm run deploy
 #   DEPLOY_MESSAGE="文案改动" npm run deploy
-#   npm run deploy -- --draft         # 只发预览草稿，不动生产
+#   npm run deploy -- --draft         # 只发预览草稿，不动生产，0 credits
+#   npm run deploy -- --promote <id>  # 把已有草稿提升为生产，不重新构建
 #
 # 前置（只需做一次）：
 #   npx netlify-cli login             # 浏览器授权，写入 ~/.config/netlify/config.json
@@ -29,7 +38,8 @@ export NODE_USE_ENV_PROXY=1
 export CI=true
 export __NEXT_AGENT_UPGRADE=security
 
-SITE_URL="${SITE_URL:-https://frolicking-bublanina-f4c147.netlify.app}"
+SITE_NAME="frolicking-bublanina-f4c147"
+SITE_URL="${SITE_URL:-https://$SITE_NAME.netlify.app}"
 DEPLOY_MESSAGE="${DEPLOY_MESSAGE:-release $(git rev-parse --short HEAD)}"
 # 优先用 devDependencies 里锁定的版本，避免每次 npx 拉最新版
 if [ -x node_modules/.bin/netlify ]; then
@@ -67,6 +77,29 @@ fi
 export NEXT_PUBLIC_SITE_URL="$SITE_URL"
 green "构建期 NEXT_PUBLIC_SITE_URL = $NEXT_PUBLIC_SITE_URL"
 
+# ---- --promote：不重新构建，直接把已有草稿提升为生产 ----
+# 用于「草稿冒烟通过 → 切生产」，产物与草稿完全一致，省掉一次重复构建。
+if [ "${1:-}" = "--promote" ]; then
+  PROMOTE_ID="${2:-}"
+  if [ -z "$PROMOTE_ID" ]; then
+    red "--promote 需要一个 deploy id（草稿部署后打印的 DEPLOY_ID）"
+    exit 1
+  fi
+  SITE_ID="$(node -p "require('./.netlify/state.json').siteId")"
+  green "==> 提升 deploy $PROMOTE_ID 为生产"
+  # restoreSiteDeploy 是 Netlify 后台「Publish deploy」调用的同一接口
+  "${NETLIFY_CLI[@]}" api restoreSiteDeploy \
+    --data "{\"site_id\":\"$SITE_ID\",\"deploy_id\":\"$PROMOTE_ID\"}" >/dev/null
+  green ""
+  green "提交      : $(git rev-parse HEAD)"
+  green "上线 deploy: $PROMOTE_ID"
+  green "站点      : $SITE_URL"
+  yellow ""
+  yellow "下一步（必做）：生产冒烟确认真的切过去了"
+  yellow "  bash .github/skills/local-build-deploy/scripts/smoke.sh"
+  exit 0
+fi
+
 # ---- 3. 清理旧产物，避免上一次 dev/build 残留混入 ----
 rm -rf .next
 
@@ -75,16 +108,33 @@ rm -rf .next
 # --context production：deploy 的 --context 默认是 dev，不显式指定会按开发上下文构建。
 DEPLOY_ID=""
 if [ "${1:-}" = "--draft" ]; then
-  yellow "==> 草稿发布（不覆盖生产）"
+  yellow "==> 草稿发布（不覆盖生产，0 credits）"
   DEPLOY_OUT="$("${NETLIFY_CLI[@]}" deploy --context production --message "$DEPLOY_MESSAGE" 2>&1)" || {
     printf '%s\n' "$DEPLOY_OUT" >&2; exit 1; }
   printf '%s\n' "$DEPLOY_OUT"
   DEPLOY_ID="$(printf '%s' "$DEPLOY_OUT" | grep -oE 'https://[0-9a-f]{20,}--' | grep -oE '[0-9a-f]{20,}' | tail -1)"
+  if [ -z "$DEPLOY_ID" ]; then
+    red "没解析到 deploy id，请到 Netlify 后台 Deploys 列表里找本次草稿。"
+    exit 1
+  fi
+  green ""
+  green "提交          : $(git rev-parse HEAD)"
+  if [ -f .next/BUILD_ID ]; then green "BUILD_ID      : $(cat .next/BUILD_ID)"; fi
+  green "DEPLOY_ID     : $DEPLOY_ID"
+  green "草稿预览 URL  : https://$DEPLOY_ID--$SITE_NAME.netlify.app"
+  green ""
+  green "下一步（必做）：草稿冒烟，通过后才提升生产"
+  green "  BASE=https://$DEPLOY_ID--$SITE_NAME.netlify.app \\"
+  green "    bash .github/skills/local-build-deploy/scripts/smoke.sh"
+  green ""
+  green "冒烟通过后提升为生产（15 credits，不重新构建）："
+  green "  npm run deploy -- --promote $DEPLOY_ID"
+  exit 0
 else
   green "==> 生产发布"
   # 账户额度耗尽时 Netlify 对 draft:false 的 createSiteDeploy 直接返 403，
-  # 而同样的产物以 draft:true 上传是允许的。此时退回「草稿上传 + restore 提升」，
-  # 产物完全一致，只是分两步走。额度正常时一次 --prod 即可，不会走到 fallback。
+  # 而同样的产物以 draft:true 上传是允许的。此时只传草稿、不自动提升 ——
+  # 自动提升会绕过草稿冒烟，与四段式发布纪律冲突。额度正常时一次 --prod 即可。
   set +e
   DEPLOY_OUT="$("${NETLIFY_CLI[@]}" deploy --prod --context production --message "$DEPLOY_MESSAGE" 2>&1)"
   DEPLOY_RC=$?
@@ -92,7 +142,7 @@ else
   if [ $DEPLOY_RC -ne 0 ] && printf '%s' "$DEPLOY_OUT" | grep -q 'Forbidden'; then
     yellow "生产直发被拒（Forbidden）。通常是 Netlify 账户额度耗尽："
     yellow "  Account credit usage exceeded - new deploys are blocked until credits are added"
-    yellow "改走「草稿上传 + restore 提升」："
+    yellow "改为上传草稿（0 credits）。注意：不会自动提升生产，必须先冒烟。"
     set +e
     DEPLOY_OUT="$("${NETLIFY_CLI[@]}" deploy --context production --message "$DEPLOY_MESSAGE" 2>&1)"
     DEPLOY_RC=$?
@@ -101,15 +151,18 @@ else
     printf '%s\n' "$DEPLOY_OUT"
     DEPLOY_ID="$(printf '%s' "$DEPLOY_OUT" | grep -oE 'https://[0-9a-f]{20,}--' | grep -oE '[0-9a-f]{20,}' | tail -1)"
     if [ -z "$DEPLOY_ID" ]; then
-      red "草稿已上传但没解析到 deploy id，请到 Netlify 后台手动提升。"
+      red "草稿已上传但没解析到 deploy id，请到 Netlify 后台 Deploys 列表里找本次草稿。"
       exit 1
     fi
-    SITE_ID_TMP="$(node -p "require('./.netlify/state.json').siteId")"
-    green "提升 deploy $DEPLOY_ID 到生产"
-    "${NETLIFY_CLI[@]}" api restoreSiteDeploy \
-      --data "{\"site_id\":\"$SITE_ID_TMP\",\"deploy_id\":\"$DEPLOY_ID\"}" >/dev/null
-    yellow "请尽快到 https://app.netlify.com/teams/kbzshun/billing 补充 credits，"
-    yellow "否则这个 fallback 只是让产物上线，额度问题本身仍然存在。"
+    yellow ""
+    yellow "生产未切换。产物已作为草稿可访问，且额度不足时提升也会被拒。"
+    yellow "处理顺序："
+    yellow "  1) npm run deploy:credits                        # 确认是否真的没额度"
+    yellow "  2) BASE=https://$DEPLOY_ID--$SITE_NAME.netlify.app \\"
+    yellow "       bash .github/skills/local-build-deploy/scripts/smoke.sh"
+    yellow "  3) 到 https://app.netlify.com/teams/kbzshun/billing 充 credits 或等新账期"
+    yellow "  4) npm run deploy -- --promote $DEPLOY_ID       # 额度恢复后提升，不必重新构建"
+    exit 0
   elif [ $DEPLOY_RC -ne 0 ]; then
     printf '%s\n' "$DEPLOY_OUT" >&2; exit 1
   else

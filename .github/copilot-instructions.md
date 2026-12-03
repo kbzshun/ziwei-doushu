@@ -46,10 +46,14 @@ npm test                                    # 全量排盘回归（串联用例�
 npx tsx scripts/regression/dst-cn.test.ts   # 只跑单个用例
 npm run dev                                 # 本地开发
 npm run build                               # 构建（直跑会撞 Next 安全 nudge，见 deploy skill）
-npm run deploy                              # 本地构建 + 上传 Netlify（发布唯一入口）
+npm run deploy:credits                      # 查 Netlify credits 余额与「还能发几次生产」
+npm run deploy:draft                        # 上传草稿（0 credits），打印预览 URL
+npm run deploy:smoke                        # 生产冒烟（12 路由 + 域名内联 + published_deploy）
+npm run deploy -- --promote <deploy_id>     # 把冒烟过的草稿提升为生产（15 credits）
+npm run deploy                              # 构建 + 直接发生产（仅在改动极小且刚发过时用）
 ```
 
-发布流程（三道闸验证 → 上传 → 线上冒烟 → 留痕）见 [`.github/skills/local-build-deploy/SKILL.md`](skills/local-build-deploy/SKILL.md)，部署规则见 [`.github/instructions/ziwei-doushu-deploy.instructions.md`](instructions/ziwei-doushu-deploy.instructions.md)。**`git push` 不会触发线上构建**，站点已关闭云端构建。
+**发布固定四段式：本地验证 → 草稿验证 → 草稿冒烟 → 再生产**，不跳步。原因是 production deploy 是唯一花 credits 的动作（15 credits/次），deploy-preview 免费且产物逐字节一致；失败重试放在草稿阶段成本为 0。免费套餐 300 credits/账期 ÷ 15 ≈ 20 次/月。完整清单见 [`.github/skills/local-build-deploy/SKILL.md`](skills/local-build-deploy/SKILL.md)，部署规则见 [`.github/instructions/ziwei-doushu-deploy.instructions.md`](instructions/ziwei-doushu-deploy.instructions.md)。**`git push` 不会触发线上构建**，站点已关闭云端构建。
 
 改完至少跑 `npm run typecheck` + 受影响的那个回归用例；**凡改动排盘结果的，必须跑全量 `npm test`**。
 
@@ -65,7 +69,8 @@ npm run deploy                              # 本地构建 + 上传 Netlify（�
 5. **密钥与私有数据不进 git。** Key 只放 `.env.local` 或 `tools/voucher/.local.env`；兑换码台账 `ledger.csv`、`orders.csv` 已 gitignore，不要 `git add -f`。历史上出现过脚本里硬编码 `ADMIN_TOKEN`（`bd2b47e` 已修），新增脚本一律走环境变量，不要把 token 写进代码或日志。
 6. **额度与权益是钱。** 改 `app/api/*` 时同时检查 `lib/entitlements.ts`（免费/付费）与 `lib/usage.ts`（免费 5 次 / 付费 50 次限流）的口径，不要出现"付费内容被免费分支放出去"的路径；核销、停用、吊销要幂等且可重放。
 7. **不落真实个人生辰信息**：issue、commit、测试夹具、日志里都不要出现真实手机号、身份证或未经同意的他人生辰。测试用虚构数据或公开资料（`lib/ziwei/famous.ts`）。
-8. **古籍与倪师原话是数据，不是文案**：`lib/classics/`、`docs/tianji-ziwei/` 里的原文逐字保留，不改写、不润色、不"优化"措辞。
+8. **发布只走四段式，不跳步。** 本地验证（typecheck / test / build）→ 草稿上传（0 credits）→ 草稿冒烟 → 提升生产（15 credits）→ 生产冒烟。发布前先 `npm run deploy:credits` 查余额，剩余 0 时只发草稿、不试生产直发。禁止为了「快一点」在草稿冒烟未过时切生产，也禁止把 `git push` 当作发版。
+9. **古籍与倪师原话是数据，不是文案**：`lib/classics/`、`docs/tianji-ziwei/` 里的原文逐字保留，不改写、不润色、不"优化"措辞。
 
 ## 症状 → 先看哪个文件
 

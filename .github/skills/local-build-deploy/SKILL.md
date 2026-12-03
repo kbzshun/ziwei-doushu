@@ -1,6 +1,6 @@
 ---
 name: local-build-deploy
-description: 本仓库"改代码 → 本地验证 → 本地 build → 上传 Netlify → 线上冒烟"的完整发布工作流。当用户要求发布、部署、上线、deploy、推到 Netlify、发生产、出预览草稿、检查线上是否生效、发布前验证、跑冒烟，或问"改完怎么发出去""为什么 CLI 没反应""生产没更新"时使用。内含三道闸本地验证、代理/locked/额度 403/Next nudge 四个已确证坑的判定与解法，以及 ./scripts/smoke.sh 线上验收脚本。
+description: 本仓库"改代码 → 本地验证 → 本地 build → 草稿上传 → 草稿冒烟 → 提升生产 → 生产冒烟"的完整省钱发布工作流。当用户要求发布、部署、上线、deploy、推到 Netlify、发生产、出预览草稿、检查线上是否生效、发布前验证、跑冒烟、查 Netlify credits 余额，或问"改完怎么发出去""为什么 CLI 没反应""生产没更新""额度还剩多少"时使用。内含三道闸本地验证、credits 检测脚本、草稿/生产两段冒烟、代理/locked/额度 403/Next nudge 四个已确证坑的判定与解法。
 ---
 
 # 本地构建 + Netlify 上传发布
@@ -24,21 +24,73 @@ description: 本仓库"改代码 → 本地验证 → 本地 build → 上传 Ne
 |---|---|---|
 | 触发 | `git push` | `npm run deploy` |
 | 构建机 | Netlify 容器（Node 22） | 本机（当前 v24，可跑） |
-| 消耗 | 云端构建分钟 | 仅上传带宽 |
+| 失败重试成本 | 每次重建都占额度 | **草稿 0 credits**，可无限重试 |
 | 与 commit 绑定 | 是 | **否**，与工作树绑定 |
 | 适合 | 干净仓库长期托管 | 本地要改环境、要控构建期变量 |
 
-## 二、工作流总览
+## 二、工作流总览（固定走这条，不要跳步）
 
 ```
-0 定盘   →  1 三道闸验证  →  2（可选）提交  →  3 上传产物  →  4 线上冒烟  →  5 留痕
+0 定盘 + 查 credits
+   →  1 本地三道闸（typecheck / test / build）
+   →  2 草稿上传（0 credits，打印预览 URL）
+   →  3 草稿冒烟（12 路由 + 域名内联）
+   →  4（可选）提交
+   →  5 提升生产（15 credits，`--promote <id>`，不重新构建）
+   →  6 生产冒烟（再跑一次，含 published_deploy 核对）
+   →  7 留痕
 ```
 
-每一步都要有**明确的判定信号**，跳过任何一步就会出现"以为发了其实没发"。
+**为什么必须两段式**：production deploy 是**唯一**花 credits 的部署动作（15 credits/次），
+deploy-preview 免费且产物完全一致。把「验证」全部前移到免费的草稿阶段，
+失败重试的成本就从 15 credits/次降为 0；只有冒烟全绿才花那 15 credits。
+钱花在**确认过的产物**上，而不是花在**试错**上。
 
-## 三、步骤 0 · 定盘
+每一步都要有**明确的判定信号**，跳过任何一步就会出现"以为发了其实没发"或"白花 15 credits"。
 
-发布前先把当前状态打出来，确认发的是你以为什么。
+## 三、credits 到底怎么花（先记住这张表）
+
+| 动作 | 消耗 | 说明 |
+|---|---|---|
+| **production deploy 成功** | **15 credits/次** | 唯一的高频大头。`draft:false` 或 `restoreSiteDeploy` 提升到生产都算一次 |
+| deploy-preview / branch deploy | **0** | 免费，可无限次试错 |
+| 失败的 deploy | **0** | 被 403 拒的不计费 |
+| 回滚到历史 production deploy | **0** | 官方明确不收费 |
+| 本地 `next build` | **0** | 只在你自己机器上跑，与 Netlify 无关 |
+| 冒烟脚本（12 路由 + sitemap + canonical） | **≈0.03~0.06** | 折合 Web requests 2 credits/万次 + 带宽 20 credits/GB，可当免费 |
+| Functions / Preview server / Database | 10 credits / GB-hour | 本项目未用 |
+| 带宽 | 20 credits / GB | 大流量时才会明显 |
+| Web requests | 2 credits / 1 万次 | 冒烟那点请求量可忽略 |
+
+**诚实口径**：Netlify 的 credits 体系里 **build minutes 已不再单独计费**，
+所以「本地构建」本身并不降低 production deploy 的 15 credits 单价。
+真正省下来的是两件事：
+
+1. **触发权回到你手上** —— `git push` 不触发云端构建，发不发、发几次由你决定。
+2. **试错免费** —— 草稿阶段随便改随便传，验证通过才花那 15 credits。
+
+> 免费套餐 300 credits/账期 ÷ 15 ≈ **20 次生产部署/月**。
+> 随便多推几次就没了，所以两段式是刚需，不是锦上添花。
+
+### 查当前还剩多少
+
+```bash
+cd /e/ai/projects/ziwei-doushu
+npm run deploy:credits        # 等价：bash .github/skills/local-build-deploy/scripts/credits.sh
+```
+
+脚本输出套餐额度、账期、本账期 production/预览/失败 deploy 次数、
+估算已用与剩余、以及**还能发几次生产部署**。**每次发布前先跑一遍**，
+余额为 0 时直接走草稿，别等 403 才发现。
+
+> **不要相信 API 的 `capabilities.credits.used`**：它只统计**加购** credits，
+> 不累计套餐内配额（实测已因超额被 403 拒时该字段仍为 `0`）。
+> 脚本因此以 deploy 历史为准推算：`ready && context=production` 计 15，其余计 0。
+> 带宽/Functions 也会消耗额度，脚本未计入，所以**实际剩余可能比显示更少**。
+
+## 四、步骤 0 · 定盘 + 查 credits
+
+发布前先把当前状态打出来，确认发的是你以为什么，以及还有没有额度。
 
 ```bash
 cd /e/ai/projects/ziwei-doushu
@@ -46,7 +98,8 @@ git rev-parse --show-toplevel        # 必须等于 /e/ai/projects/ziwei-doushu
 git rev-parse --short HEAD
 git status --short                   # 有未跟踪/未提交的改动 = 会一起发上去
 node -v
-cat .netlify/state.json              # 没这文件就先 link，见步骤 3
+cat .netlify/state.json              # 没这文件就先 link，见步骤 6
+npm run deploy:credits               # 还有几次生产部署的额度
 ```
 
 判定：
@@ -54,8 +107,9 @@ cat .netlify/state.json              # 没这文件就先 link，见步骤 3
 - 仓库根不对 → 停。这个项目**不是** `/e/ai/output/ziwei-doushu`。
 - 工作树脏 → 确认这些改动是**准备发布的**。不想发的先 `git stash`，或先提交。
 - 分支不是 `work` → 确认意图（站点 `allowed_branches` 只允许 `work`，但本地上传不受此限，容易发错内容）。
+- credits 剩余 0 → 只走草稿（`npm run deploy:draft`），**不要**试生产直发，一定 403。
 
-## 四、步骤 1 · 三道闸验证（按代价从低到高）
+## 五、步骤 1 · 三道闸验证（按代价从低到高）
 
 三个命令**退出码必须都是 0**，任一非 0 就停下修，别带着失败的构建去上传。
 
@@ -90,17 +144,37 @@ npx tsx scripts/regression/dst-cn.test.ts
 
 回归用例清单以 `package.json` 的 `test` 脚本为准，需要新增用例时按 `verify-chart-change` skill 办理。
 
-## 五、步骤 2 · 提交（可选，与发布解耦）
+## 六、步骤 2 · 草稿上传（0 credits）
 
-**上传的是工作树，所以不提交也能发布。** 但留痕要靠 commit，建议顺序：先验证通过 → 提交 → 再发布，这样线上产物能对上 `git rev-parse --short HEAD`。
+```bash
+cd /e/ai/projects/ziwei-doushu
+npm run deploy:draft          # 等价：npm run deploy -- --draft
+```
 
-提交规范见 `docs/contributing/commit-convention.md`：`<type>(<scope>): 中文主题`，`type` 只用 `feat` `fix` `refactor` `perf` `docs` `test` `chore`，`scope` 只用 `engine` `ai` `ui` `api` `deploy` `deps` `docs` `repo`。发布脚本、部署文档、构建配置一律用 `deploy` scope。
+这一步会**真实构建**（`next build` + plugin-nextjs 后处理）并上传成 deploy-preview，
+**不切换生产、不消耗 credits**。成功时打印：
 
-提交前排查：`.env.local`、`tools/voucher/.local.env`、`.netlify/`、`next-env.d.ts` 的自动改写**都不要提交**。
+```
+提交          : <commit>
+BUILD_ID      : <build id>
+DEPLOY_ID     : 6xxxxxxxxxxxxxxxxxxxxxxx
+草稿预览 URL  : https://6xxxxxxxxxxxxxxxxxxxxxxx--frolicking-bublanina-f4c147.netlify.app
 
-## 六、步骤 3 · 上传产物
+下一步（必做）：草稿冒烟，通过后才提升生产
+  BASE=https://6xxx...--frolicking-bublanina-f4c147.netlify.app \
+    bash .github/skills/local-build-deploy/scripts/smoke.sh
 
-### 首次（只做一次）
+冒烟通过后提升为生产（15 credits，不重新构建）：
+  npm run deploy -- --promote 6xxxxxxxxxxxxxxxxxxxxxxx
+```
+
+**把这个 DEPLOY_ID 记下来**，后面提升生产要用。
+
+> 草稿 URL 形如 `https://<deploy_id>--<site>.netlify.app`（Netlify 的 `deploy_ssl_url`）。
+> 它是**独立域名**，能直接打开，所以草稿阶段就能完整验证页面。
+> 但它不是正式域名，搜索引擎不会收录，也不影响线上。
+
+### 首次配置（只做一次）
 
 ```bash
 # 本机需要代理时，NODE_USE_ENV_PROXY=1 不能省，否则 CLI 全程无输出挂起
@@ -112,67 +186,93 @@ cat .netlify/state.json   # 应含 "siteId": "8ff1827f-081e-41ad-8d05-982a0b7215
 
 `.netlify/` 已被 `.gitignore` 覆盖，不会被提交，换机器要重做。
 
-### 日常发布
+## 七、步骤 3 · 草稿冒烟（0 credits，必须过）
 
 ```bash
 cd /e/ai/projects/ziwei-doushu
-
-# 发生产（默认）
-npm run deploy
-
-# 只发预览草稿，不动生产
-npm run deploy -- --draft
-
-# 自定义构建期域名 / 部署备注
-SITE_URL=https://example.com DEPLOY_MESSAGE="文案改动" npm run deploy
+BASE=https://<DEPLOY_ID>--frolicking-bublanina-f4c147.netlify.app \
+  bash .github/skills/local-build-deploy/scripts/smoke.sh
 ```
 
-`scripts/deploy.sh` 已内置：
-
-1. `NODE_USE_ENV_PROXY=1`（代理环境不挂起）
-2. `CI=true` + `__NEXT_AGENT_UPGRADE=security`（跳过 Next 安全 nudge）
-3. `.netlify/state.json` 前置检查（未 link 直接报错退出，不静默挂起）
-4. `NEXT_PUBLIC_SITE_URL` 默认取线上域名
-5. `rm -rf .next` 后重新构建（避免旧产物混入）
-6. 生产发布被 `Forbidden` 拒绝时，自动降级为「草稿上传 + `restoreSiteDeploy` 提升」
-7. 收尾打印 commit / `BUILD_ID` / 站点 URL，并回查 `published_deploy.id` 与本次上传比对
-
-判定信号：脚本最后打印的 `published_deploy.id` 必须**等于**本次上传的 deploy id。不一致就是"上传成功但没切到生产"，脚本会打红字警告。
-
-## 七、步骤 4 · 线上冒烟（不能只看 CLI 说 `Deploy complete`）
-
-```bash
-cd /e/ai/projects/ziwei-doushu
-bash .github/skills/local-build-deploy/scripts/smoke.sh
-```
-
-脚本做四件事，任一失败退出码为 1：
+脚本会自动识别「访问域名 ≠ 生产域名」→ 进入**草稿模式**：检查 12 条路由 200、
+sitemap/canonical 内联的是**生产域名**（正确，因为构建期 `NEXT_PUBLIC_SITE_URL` 就是生产域名），
+并**跳过** `published_deploy` 核对（草稿改不了生产，这一步留着给生产冒烟）。
 
 | 检查 | 通过标准 |
 |---|---|
 | 12 条路由 | `/` `/chart` `/heming` `/knowledge` `/library` `/pricing` `/preview` `/privacy` `/terms` `/robots.txt` `/sitemap.xml` `/api/usage` 全部 HTTP 200 |
-| sitemap 域名内联 | 期望域名出现次数 > 0，且 `localhost` 出现次数 = 0 |
-| 首页 canonical | 指向线上域名，不是 localhost |
-| 生产 deploy 已切换 | 读 `.netlify/state.json` 的 siteId 直连 API，打印 `published_deploy` 的 id / state / context |
+| sitemap 域名内联 | 生产域名出现次数 > 0，且 `localhost` = 0 |
+| 首页 canonical | 指向生产域名，不是 localhost |
+| `published_deploy` | 草稿模式**跳过** |
 
-可覆盖目标站点与协议：
+**冒烟不过就不要提升生产** —— 这正是省钱流程的意义：问题在免费阶段发现。
+
+## 八、步骤 4 · 提交（可选，与发布解耦）
+
+**上传的是工作树，所以不提交也能发布。** 但留痕要靠 commit，建议顺序：草稿验证通过 → 提交 → 再提升生产，这样线上产物能对上 `git rev-parse --short HEAD`。
+
+提交规范见 `docs/contributing/commit-convention.md`：`<type>(<scope>): 中文主题`，`type` 只用 `feat` `fix` `refactor` `perf` `docs` `test` `chore`，`scope` 只用 `engine` `ai` `ui` `api` `deploy` `deps` `docs` `repo`。发布脚本、部署文档、构建配置一律用 `deploy` scope。
+
+提交前排查：`.env.local`、`tools/voucher/.local.env`、`.netlify/`、`next-env.d.ts` 的自动改写**都不要提交**。
+
+> 注意：提交发生在**草稿之后、提升之前**。因为 rebase 后产物可能变，此时应重新 `npm run deploy:draft` 再冒烟，
+> 不要拿旧草稿去提升。
+
+## 九、步骤 5 · 提升生产（15 credits，只有这一步花钱）
 
 ```bash
-BASE=https://staging.example.com bash .github/skills/local-build-deploy/scripts/smoke.sh
+cd /e/ai/projects/ziwei-doushu
+npm run deploy -- --promote <DEPLOY_ID>
 ```
 
-手工抽查时常用：
+等价于调 Netlify 后台的「Publish deploy」：
 
 ```bash
-curl -sI https://frolicking-bublanina-f4c147.netlify.app/ | head -1
-curl -s https://frolicking-bublanina-f4c147.netlify.app/sitemap.xml | grep -c localhost   # 必须是 0
+NODE_USE_ENV_PROXY=1 node_modules/.bin/netlify api restoreSiteDeploy \
+  --data '{"site_id":"8ff1827f-081e-41ad-8d05-982a0b72158d","deploy_id":"<DEPLOY_ID>"}'
 ```
 
-## 八、步骤 5 · 留痕
+**不重新构建**，产物与刚冒烟通过的草稿逐字节一致。这是关键——
+避免「构建了两次、发上去的不是验证过的那份」。
 
-`docs/deploy/本地部署手册.md` 第 8 节是发布记录表。发布成功后补一条：日期、commit、`BUILD_ID`、deploy id、`published_deploy.context`、验证结论、遗留问题。下次出问题可以直接对着这行回滚。
+提升后 `published_deploy.context` 会显示 `deploy-preview`（因为是草稿提升上来的），
+**这是正常的，不是错误**。
 
-## 九、四个已确证的坑（照此判定，不要重新试错）
+### 什么时候用一步到位的 `npm run deploy`
+
+```bash
+npm run deploy      # 构建 + 直接 --prod 发布，一步到位
+```
+
+仅在「改动极小、且刚刚才发过一次确认没问题」时用。其它情况一律走两段式。
+额度耗尽时它会降级为「只传草稿、不自动提升」（故意不替你切生产，避免跳过冒烟），并打印下一步命令，
+所以别依赖这个 fallback 当正常路径。
+
+## 十、步骤 6 · 生产冒烟（0 credits，必做）
+
+```bash
+cd /e/ai/projects/ziwei-doushu
+npm run deploy:smoke     # 不带 BASE，默认打生产域名
+```
+
+与草稿冒烟同样三条路由/域名检查，**额外**核对：
+
+```
+---- 生产 deploy 是否已切换 ----
+  published_deploy.id     : <必须等于你 promote 的 DEPLOY_ID>
+  published_deploy.state  : ready
+  published_deploy.context: deploy-preview
+```
+
+`published_deploy.id` 与提升的 deploy id 不一致 = **没切过去**，要重查。
+
+## 十一、步骤 7 · 留痕
+
+`docs/deploy/本地部署手册.md` 第 8 节是发布记录表。发布成功后补一条：
+日期、commit、`BUILD_ID`、deploy id、`published_deploy.context`、验证结论、遗留问题。
+下次出问题可以直接对着这行回滚。
+
+## 十二、四个已确证的坑（照此判定，不要重新试错）
 
 ### 坑 1 · CLI 全套命令无输出挂起
 
@@ -207,7 +307,7 @@ NODE_USE_ENV_PROXY=1 node_modules/.bin/netlify api unlockDeploy --data '{"deploy
 
 这是**账户额度问题，代码层面无法绕过**。处理方式：
 
-- `scripts/deploy.sh` 已自动降级为「草稿上传 + `restoreSiteDeploy` 提升」，产物照样能上线，只是 `published_deploy.context` 会显示 `deploy-preview`（正常，不是错误）。
+- `scripts/deploy.sh` 遇 403 时只把产物传成草稿并**不自动提升生产**，随后打印冒烟与 `--promote` 命令。产物在草稿 URL 上照样能验收，只是 `published_deploy.context` 会保持 `deploy-preview`（走 promote 路径时正常，不是错误）。
 - 想恢复正常直发路径：到 `https://app.netlify.com/teams/kbzshun/billing` 充 credits / 升级套餐，或等新账期。
 
 想看真实错误体（CLI 会吞掉）时，直连 API。token 不在 `~/.config/netlify/config.json`，真实值存在系统 keychain，用 netlify-cli 自己的读取函数取：
@@ -251,37 +351,60 @@ npx next upgrade --agent=security --internal-nudge-id=633b82e5-10ad-4630-9f8e-6c
 
 `netlify deploy --no-build` 会跳过 `@netlify/plugin-nextjs` 的后处理，实测全站 404（deploy `6b0fd11e554cfc81d35dd1bb` 实证）。而且它与 `--context` 互斥，无法组合使用。上传前必须真实构建并让插件后处理。
 
-## 十、出现异常时的排查顺序
+## 十三、出现异常时的排查顺序
 
 按"成本从低到高、信息量从大到小"排：
 
 1. **CLI 一句话都不输出** → 坑 1，先确认 `NODE_USE_ENV_PROXY=1`。
-2. **报 `Forbidden` / `locked`** → 坑 3 / 坑 2。先解锁，再看是不是额度。
-3. **`Deploy complete` 但线上没变** → 查 `published_deploy.id` 是否等于本次 deploy id；不等就是没切生产，手动 `restoreSiteDeploy`。
-4. **线上 404 / 白屏** → 是否用了 `--no-build`；是否 `rm -rf .next` 后没重建就上传。
-5. **页面出来但图片/接口 404** → `NEXT_PUBLIC_SITE_URL` 没在构建期设置，产物内联了 localhost，需重建。
-6. **构建失败** → 先单跑 `npx next build` 看完整错误，不要用 `npm run deploy` 调试（它把构建和上传混在一起）。
+2. **报 `Forbidden` / `locked`** → 坑 3 / 坑 2。先 `npm run deploy:credits` 看额度，再决定要不要解锁。
+3. **草稿冒烟有路由非 200** → 产物本身有问题，**不要**提升生产，改完重新 `npm run deploy:draft`。此时零成本。
+4. **草稿冒烟 OK 但草稿 URL 打不开** → 草稿域名可能还没生效（首次访问要等几秒），或 deploy id 抄错。
+5. **`Deploy complete` 但线上没变** → 查 `published_deploy.id` 是否等于提升的 deploy id；不等就重跑 `--promote`。
+6. **线上 404 / 白屏** → 是否用了 `--no-build`；是否 `rm -rf .next` 后没重建就上传。
+7. **页面出来但图片/接口 404** → `NEXT_PUBLIC_SITE_URL` 没在构建期设置，产物内联了 localhost，需重建。
+8. **构建失败** → 先单跑 `npx next build` 看完整错误，不要用 `npm run deploy` 调试（它把构建和上传混在一起）。
 
-## 十一、回滚
+### 各步骤失败时的"钱"代价
+
+| 失败发生在 | 已花 credits | 处置 |
+|---|---|---|
+| 步骤 1 本地三道闸 | 0 | 直接改，重跑 |
+| 步骤 2 草稿上传 | 0 | 直接重传 |
+| 步骤 3 草稿冒烟 | 0 | 改完重传 + 重冒烟，**别提升** |
+| 步骤 5 提升生产 | 0（失败不计费）| 查额度/解锁后重试 |
+| 步骤 6 生产冒烟 | **15**（已花） | 立刻回滚到上一个 production deploy（回滚免费） |
+
+## 十四、回滚（官方口径：回滚到历史 production deploy 不消耗 credits）
 
 ```bash
-# 把上一次的 deploy 重新提为生产
-NODE_USE_ENV_PROXY=1 node_modules/.bin/netlify api restoreSiteDeploy \
-  --data '{"site_id":"8ff1827f-081e-41ad-8d05-982a0b72158d","deploy_id":"<上一个 deploy id>"}'
+# 1) 找到上一个可用的 production deploy id
+npm run deploy:credits        # 里面有本账期 deploy 统计
+# 或到 https://app.netlify.com/projects/frolicking-bublanina-f4c147/deploys 查
 
-# 或者直接重发旧 commit（工作树 clean 的前提下）
-git checkout <old-commit> -- .
-npm run deploy
+# 2) 提回去（免费）
+npm run deploy -- --promote <上一个 deploy id>
+
+# 3) 必做：生产冒烟
+npm run deploy:smoke
 ```
 
-回滚后**必须重跑 `./scripts/smoke.sh`** 确认，别假设 restore 一定生效。
+也可以直接重发旧 commit（工作树 clean 的前提下，**这一步会花 15 credits**，优先用上面的 restore）：
 
-## 十二、相关文件
+```bash
+git checkout <old-commit> -- .
+npm run deploy:draft          # 先草稿验证
+npm run deploy -- --promote <新草稿 id>
+```
+
+回滚后**必须重跑冒烟**确认，别假设 restore 一定生效。
+
+## 十五、相关文件
 
 | 文件 | 作用 |
 |---|---|
-| `scripts/deploy.sh` | 发布入口，`npm run deploy` 调用 |
-| `.github/skills/local-build-deploy/scripts/smoke.sh` | 线上冒烟验收 |
+| `scripts/deploy.sh` | 发布入口：`--draft` 发草稿、`--promote <id>` 提升生产、无参直接发生产 |
+| `.github/skills/local-build-deploy/scripts/smoke.sh` | 冒烟验收（生产/草稿双模式，`BASE=` 切换） |
+| `.github/skills/local-build-deploy/scripts/credits.sh` | credits 余额与「还能发几次生产」检测（`npm run deploy:credits`） |
 | `.github/instructions/ziwei-doushu-deploy.instructions.md` | 部署规则（通道、认证、四个阻塞点、发布流程） |
 | `docs/deploy/本地部署手册.md` | 部署手册与历史发布记录 |
 | `netlify.toml` | 站点构建配置（`publish=".next"`、插件、Node 版本） |
