@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import SupportQr from '@/components/SupportQr';
 import { PLANS, FREE_DAILY_LIMIT, PRO_DAILY_LIMIT } from '@/lib/plans';
 
 export const metadata: Metadata = {
@@ -167,6 +168,11 @@ export default function PricingPage() {
             ← 返回排盘页
           </Link>
         </div>
+      </div>
+
+      {/* 售后群：付款教学的下方，出问题时第一反应是扫码而不是重复付款 */}
+      <div className="mt-8">
+        <SupportQr defaultOpen />
       </div>
 
       {/* FAQ */}
