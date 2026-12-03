@@ -42,6 +42,24 @@ export const PLAN_DAYS: Record<string, number> = {
   forever: 3650,
 };
 
+/**
+ * 兑换码本身的兑换截止（天）。与 PLAN_DAYS 是两件事：
+ * 码要在 90 天内兑掉，兑掉之后按 PLAN_DAYS 计时（永久 = 3650 天）。
+ */
+export const CODE_REDEEM_VALID_DAYS = 90;
+
+/**
+ * 已下线套餐：既不再签发，也不再承认已发出的凭证。
+ * `month` / `quarter` 在 82ecae7 调整定价时从 PLANS 移除，
+ * 但这次移除没有同步收紧凭证校验，导致旧「包月」凭证在到期前
+ * 仍被当作付费用户，且会以「包月 · 到期 …」的形式显示出来。
+ */
+export const RETIRED_PLANS: ReadonlySet<string> = new Set(['month', 'quarter']);
+
+export function isRetiredPlan(id?: string | null): boolean {
+  return !!id && RETIRED_PLANS.has(id);
+}
+
 export function planById(id?: string | null): Plan | undefined {
   return PLANS.find(p => p.id === id);
 }
@@ -50,14 +68,17 @@ export function planDays(id?: string | null): number {
   return PLAN_DAYS[id ?? ''] ?? PLAN_DAYS.once;
 }
 
-const LEGACY_PLAN_NAMES: Record<string, string> = {
-  once: '单次解锁',
-  forever: '永久会员',
+/**
+ * 历史套餐名映射：仅用于给已停售套餐出一条可读的错误提示，
+ * 不要用它在界面上展示用户身份 —— 已下线套餐不该出现在套餐信息里。
+ */
+const RETIRED_PLAN_NAMES: Record<string, string> = {
   month: '包月',
   quarter: '包季',
 };
 
 export function planLabel(id?: string | null): string | null {
   if (!id) return null;
-  return planById(id)?.name ?? LEGACY_PLAN_NAMES[id] ?? '专业版';
+  // 已下线套餐不再回落到「专业版」，否则会显示成用户仍是会员
+  return planById(id)?.name ?? RETIRED_PLAN_NAMES[id] ?? null;
 }

@@ -16,7 +16,9 @@ export async function GET(req: NextRequest) {
     avatar: user?.avatar ?? null,
     redeemed: !!redeem,
     plan: redeem?.plan ?? null,
-    planName: redeem ? (planLabel(redeem.plan) ?? '专业版') : null,
+    // planLabel 只认在售套餐；已下线套餐的凭证在 readActiveRedeem 就被拒了，
+    // 所以这里不会再回落成「专业版」把免费用户显示成会员
+    planName: redeem ? planLabel(redeem.plan) : null,
     expiresAt: redeem ? redeem.iat + (redeem.days ?? 1) * 86400000 : null,
     pro: isProUser(user?.login) || !!redeem,
     devProAllowed: isDevProEnabled(),

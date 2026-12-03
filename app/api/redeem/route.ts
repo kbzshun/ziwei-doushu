@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { REDEEM_COOKIE, createRedeemToken, isDevProEnabled } from '@/lib/auth';
 import { getCode, markCodeUsed, kvEnabled } from '@/lib/store';
-import { planDays, planLabel } from '@/lib/plans';
+import { isRetiredPlan, planDays, planLabel } from '@/lib/plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,13 +50,21 @@ export async function POST(req: NextRequest) {
   if (record.expiresAt && Date.now() > record.expiresAt) {
     return NextResponse.json({ ok: false, error: '兑换码已过期，请联系作者' }, { status: 410 });
   }
+  const planId = record.plan ?? 'once';
+  // 套餐下线后不再按历史套餐兑现。这条要排在「已被使用」之前——
+  // 历史 month / quarter 码多数已用掉，先说清「已停售」比说「已被使用」更接近事实。
+  if (isRetiredPlan(planId)) {
+    return NextResponse.json(
+      { ok: false, error: `该兑换码的套餐（${planLabel(planId) ?? planId}）已停售，请联系作者处理` },
+      { status: 410 },
+    );
+  }
   if (record.used) {
     return NextResponse.json({ ok: false, error: '该兑换码已被使用' }, { status: 409 });
   }
 
   await markCodeUsed(code);
 
-  const planId = record.plan ?? 'once';
   const days = planDays(planId);
   const res = NextResponse.json({ ok: true, kv: kvEnabled, plan: planId, days, planName: planLabel(planId) ?? '专业版' });
   res.cookies.set(REDEEM_COOKIE, createRedeemToken(code, planId, days), {

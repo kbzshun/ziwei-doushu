@@ -6,6 +6,7 @@
  */
 
 import { proxyFetch } from './http-proxy';
+import { CODE_REDEEM_VALID_DAYS } from './plans';
 
 const URL_ENV = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN_ENV = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -73,7 +74,7 @@ export interface RedeemRecord {
   used: boolean;
   usedAt?: number;
   note?: string;
-  /** 套餐 id：month / quarter / forever，老码为空按季卡处理 */
+  /** 套餐 id，须在 PLANS 里存在（once / forever）；老码可能残留 month / quarter */
   plan?: string;
   /** 绑定的订单号（用户付款备注） */
   order?: string;
@@ -102,13 +103,16 @@ export async function markCodeUsed(code: string): Promise<void> {
 export async function createCodes(count: number, prefix = 'ZW', plan = 'once'): Promise<string[]> {
   const made: string[] = [];
   for (let i = 0; i < count; i++) {
-    const tag =
-      plan === 'once' ? 'ZWO'
-      : plan === 'month' ? 'ZWM'
-      : plan === 'forever' ? 'ZWF'
-      : 'ZWQ';
+    // ZWM/ZWQ 只用于识别历史存量码，当前已无法再签发 month / quarter
+    const tag = plan === 'once' ? 'ZWO' : plan === 'forever' ? 'ZWF' : 'ZWQ';
     const code = `${tag}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    await kvSet(`ziwei:code:${code}`, { used: false, plan, expiresAt: Date.now() + 90 * 86400000 });
+    // expiresAt 只约束「这个码什么时候之前必须兑掉」，
+    // 兑掉之后的解锁时长由 PLAN_DAYS 决定（见 lib/plans.ts）。
+    await kvSet(`ziwei:code:${code}`, {
+      used: false,
+      plan,
+      expiresAt: Date.now() + CODE_REDEEM_VALID_DAYS * 86400000,
+    });
     made.push(code);
   }
   return made;
