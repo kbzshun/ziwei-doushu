@@ -482,13 +482,13 @@ export default function HomePage() {
           <p>
             排盘样本数据来源：
             <a
-              href="https://github.com/Renhuai123/ziwei-doushu"
+              href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d"
               target="_blank"
               rel="noopener noreferrer"
               className="underline"
               style={{ color: 'var(--tx-1)' }}
             >
-              紫微斗数开源样本数据集 v3.0（518,400 条）
+              紫微斗数开源解读数据集 v4.0（674,976 张命盘 × 13 维）
             </a>
             {' '}· 作者：王多鱼AI · CC BY 4.0
           </p>

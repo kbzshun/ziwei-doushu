@@ -91,9 +91,9 @@ export default function LibraryHomePage() {
             内容持续完善，未来将补全《紫微斗数全集》全本与倪海厦《天纪》引证目录。<br />
             如发现任何错误请联系我们。<br /><br />
             排盘样本数据来自{' '}
-            <a href="https://github.com/Renhuai123/ziwei-doushu" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/Renhuai123/ziwei-doushu/releases/tag/v4.0-13d" target="_blank" rel="noopener noreferrer"
               style={{ color: 'var(--ac)', textDecoration: 'underline' }}>
-              紫微斗数开源样本数据集 v3.0（518,400 条）
+              紫微斗数开源解读数据集 v4.0（674,976 张命盘 × 13 维）
             </a>
             ，作者：王多鱼AI，以 CC BY 4.0 授权使用。
           </div>
