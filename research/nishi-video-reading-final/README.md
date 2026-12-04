@@ -1,6 +1,6 @@
 # 倪海厦·天纪紫微斗数 · 三家笔记合并最终版
 
-**更新于 2026-12-04 10:09:12 +08:00**　[更新记录](更新记录.md)
+**更新于 2026-12-04 10:24:21 +08:00**　[更新记录](更新记录.md)
 
 GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash 各自学完同一套课。这一版把三家写到的同一件事排在一起，逐条核对，选出最后采用的文字。共 17 集、613 块、26,337 条说法。
 
@@ -8,31 +8,22 @@ GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash 各自学完同一套课。�
 
 ## 一、从这里开始读
 
-点集号或「最终版」看三家并排的网页。分数表示已做块数和本集总块数。
+点集号或「页面」看三家并排的网页。
 
-<div align="center">
-<table align="center">
-<thead><tr><th scope="col">集</th><th scope="col">块</th><th scope="col">① 找不同</th><th scope="col">③ 盲看 Kimi</th><th scope="col">③ DeepSeek 复看</th><th scope="col">④ 比对</th><th scope="col">⑤⑥ 由谁做</th><th scope="col">⑤ 裁定</th><th scope="col">⑥ 敲定用谁的</th><th scope="col">全集总结</th><th scope="col">最终版页面</th><th scope="col">笔记（文字版）</th><th scope="col">数据</th></tr></thead>
-<tbody>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html">P01</a></td><td>43</td><td class="full">43/43</td><td class="full">43/43</td><td class="full">43/43</td><td class="full">43/43</td><td>Astra</td><td class="full">43/43</td><td class="full">43/43</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html">最终版</a></td><td><a href="最终版/P01.md">笔记</a></td><td><a href="数据/P01.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html">P03</a></td><td>42</td><td class="full">42/42</td><td class="full">42/42</td><td class="full">42/42</td><td class="full">42/42</td><td>Astra</td><td class="full">42/42</td><td class="full">42/42</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html">最终版</a></td><td><a href="最终版/P03.md">笔记</a></td><td><a href="数据/P03.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P05.html">P05</a></td><td>36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td>Astra</td><td class="full">36/36</td><td class="full">36/36</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P05.html">最终版</a></td><td><a href="最终版/P05.md">笔记</a></td><td><a href="数据/P05.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P07.html">P07</a></td><td>33</td><td class="full">33/33</td><td class="full">33/33</td><td class="full">33/33</td><td class="full">33/33</td><td>Astra</td><td class="full">33/33</td><td class="full">33/33</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P07.html">最终版</a></td><td><a href="最终版/P07.md">笔记</a></td><td><a href="数据/P07.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P09.html">P09</a></td><td>41</td><td class="full">41/41</td><td class="full">41/41</td><td class="full">41/41</td><td class="full">41/41</td><td>Astra</td><td class="full">41/41</td><td class="full">41/41</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P09.html">最终版</a></td><td><a href="最终版/P09.md">笔记</a></td><td><a href="数据/P09.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P11.html">P11</a></td><td>41</td><td class="full">41/41</td><td class="full">41/41</td><td class="full">41/41</td><td class="full">41/41</td><td>Astra</td><td class="full">41/41</td><td class="full">41/41</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P11.html">最终版</a></td><td><a href="最终版/P11.md">笔记</a></td><td><a href="数据/P11.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P13.html">P13</a></td><td>42</td><td class="full">42/42</td><td class="full">42/42</td><td class="full">42/42</td><td class="full">42/42</td><td>Astra</td><td class="full">42/42</td><td class="full">42/42</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P13.html">最终版</a></td><td><a href="最终版/P13.md">笔记</a></td><td><a href="数据/P13.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P15.html">P15</a></td><td>39</td><td class="full">39/39</td><td class="full">39/39</td><td class="full">39/39</td><td class="full">39/39</td><td>Astra</td><td class="full">39/39</td><td class="full">39/39</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P15.html">最终版</a></td><td><a href="最终版/P15.md">笔记</a></td><td><a href="数据/P15.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P17.html">P17</a></td><td>36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td>Astra</td><td class="full">36/36</td><td class="full">36/36</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P17.html">最终版</a></td><td><a href="最终版/P17.md">笔记</a></td><td><a href="数据/P17.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P19.html">P19</a></td><td>36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td>Gemini 4 Neon</td><td class="full">36/36</td><td class="full">36/36</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P19.html">最终版</a></td><td><a href="最终版/P19.md">笔记</a></td><td><a href="数据/P19.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P21.html">P21</a></td><td>36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td>Astra</td><td class="full">36/36</td><td class="full">36/36</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P21.html">最终版</a></td><td><a href="最终版/P21.md">笔记</a></td><td><a href="数据/P21.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P23.html">P23</a></td><td>33</td><td class="full">33/33</td><td class="full">33/33</td><td class="full">33/33</td><td class="full">33/33</td><td>Gemini 4 Neon</td><td class="full">33/33</td><td class="full">33/33</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P23.html">最终版</a></td><td><a href="最终版/P23.md">笔记</a></td><td><a href="数据/P23.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P25.html">P25</a></td><td>32</td><td class="full">32/32</td><td class="full">32/32</td><td class="full">32/32</td><td class="full">32/32</td><td>Gemini 4 Neon</td><td class="full">32/32</td><td class="full">32/32</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P25.html">最终版</a></td><td><a href="最终版/P25.md">笔记</a></td><td><a href="数据/P25.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P27.html">P27</a></td><td>31</td><td class="full">31/31</td><td class="full">31/31</td><td class="full">31/31</td><td class="full">31/31</td><td>Gemini 4 Neon</td><td class="full">31/31</td><td class="full">31/31</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P27.html">最终版</a></td><td><a href="最终版/P27.md">笔记</a></td><td><a href="数据/P27.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P29.html">P29</a></td><td>36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td class="full">36/36</td><td>Gemini 4 Neon</td><td class="full">36/36</td><td class="full">36/36</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P29.html">最终版</a></td><td><a href="最终版/P29.md">笔记</a></td><td><a href="数据/P29.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P37.html">P37</a></td><td>30</td><td class="full">30/30</td><td class="full">30/30</td><td class="full">30/30</td><td class="full">30/30</td><td>Gemini 4 Neon</td><td class="full">30/30</td><td class="full">30/30</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P37.html">最终版</a></td><td><a href="最终版/P37.md">笔记</a></td><td><a href="数据/P37.json">JSON</a></td></tr>
-<tr><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P48.html">P48</a></td><td>26</td><td class="full">26/26</td><td class="full">26/26</td><td class="full">26/26</td><td class="full">26/26</td><td>Gemini 4 Neon</td><td class="full">26/26</td><td class="full">26/26</td><td>已敲定</td><td><a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P48.html">最终版</a></td><td><a href="最终版/P48.md">笔记</a></td><td><a href="数据/P48.json">JSON</a></td></tr>
-</tbody></table>
-</div>
+<!-- 进度图：由 进度图.py 生成，勿手改 -->
+<p align="center">
+<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="../../docs/final-progress/progress-zh-dark.svg">
+<img src="../../docs/final-progress/progress-zh-light.svg" width="900" alt="17 集各步的完成情况：每集的块数，① 找不同、③ Kimi 盲看、③ DeepSeek 复看、④ 比对、⑤ 裁定、⑥ 敲定各做完多少块，第 ⑤⑥ 步由谁做，全集总结是否已敲定">
+</picture></a>
+</p>
+<p align="center"><sub>点表格进入网站上的最终版目录</sub></p>
+<p align="center"><sub>
+<b>网页版</b>&nbsp;&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P01.html">P01</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P03.html">P03</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P05.html">P05</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P07.html">P07</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P09.html">P09</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P11.html">P11</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P13.html">P13</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P15.html">P15</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P17.html">P17</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P19.html">P19</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P21.html">P21</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P23.html">P23</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P25.html">P25</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P27.html">P27</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P29.html">P29</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P37.html">P37</a>&nbsp;·&nbsp;<a href="https://renhuai123.github.io/nishi-ziwei-biji/zuizhong/P48.html">P48</a><br>
+<b>文字版</b>&nbsp;&nbsp;<a href="./最终版/P01.md">P01</a>&nbsp;·&nbsp;<a href="./最终版/P03.md">P03</a>&nbsp;·&nbsp;<a href="./最终版/P05.md">P05</a>&nbsp;·&nbsp;<a href="./最终版/P07.md">P07</a>&nbsp;·&nbsp;<a href="./最终版/P09.md">P09</a>&nbsp;·&nbsp;<a href="./最终版/P11.md">P11</a>&nbsp;·&nbsp;<a href="./最终版/P13.md">P13</a>&nbsp;·&nbsp;<a href="./最终版/P15.md">P15</a>&nbsp;·&nbsp;<a href="./最终版/P17.md">P17</a>&nbsp;·&nbsp;<a href="./最终版/P19.md">P19</a>&nbsp;·&nbsp;<a href="./最终版/P21.md">P21</a>&nbsp;·&nbsp;<a href="./最终版/P23.md">P23</a>&nbsp;·&nbsp;<a href="./最终版/P25.md">P25</a>&nbsp;·&nbsp;<a href="./最终版/P27.md">P27</a>&nbsp;·&nbsp;<a href="./最终版/P29.md">P29</a>&nbsp;·&nbsp;<a href="./最终版/P37.md">P37</a>&nbsp;·&nbsp;<a href="./最终版/P48.md">P48</a><br>
+<b>数据</b>&nbsp;&nbsp;<a href="./数据/P01.json">P01</a>&nbsp;·&nbsp;<a href="./数据/P03.json">P03</a>&nbsp;·&nbsp;<a href="./数据/P05.json">P05</a>&nbsp;·&nbsp;<a href="./数据/P07.json">P07</a>&nbsp;·&nbsp;<a href="./数据/P09.json">P09</a>&nbsp;·&nbsp;<a href="./数据/P11.json">P11</a>&nbsp;·&nbsp;<a href="./数据/P13.json">P13</a>&nbsp;·&nbsp;<a href="./数据/P15.json">P15</a>&nbsp;·&nbsp;<a href="./数据/P17.json">P17</a>&nbsp;·&nbsp;<a href="./数据/P19.json">P19</a>&nbsp;·&nbsp;<a href="./数据/P21.json">P21</a>&nbsp;·&nbsp;<a href="./数据/P23.json">P23</a>&nbsp;·&nbsp;<a href="./数据/P25.json">P25</a>&nbsp;·&nbsp;<a href="./数据/P27.json">P27</a>&nbsp;·&nbsp;<a href="./数据/P29.json">P29</a>&nbsp;·&nbsp;<a href="./数据/P37.json">P37</a>&nbsp;·&nbsp;<a href="./数据/P48.json">P48</a>
+</sub></p>
+<!-- /进度图 -->
 
 ## 二、怎么读
 
@@ -60,12 +51,12 @@ GPT-6.2 Astra、Kimi K3.1 Pro、DeepSeek V4.1 Flash 各自学完同一套课。�
 
 | 定档 | 说法条数 | 采用 | 说法条数 |
 |---|---:|---|---:|
-| 确定 | 25,767 | Astra | 18,767 |
-| 可能 | 304 | Kimi | 4,213 |
-| 无法确定 | 266 | DeepSeek | 1,704 |
-|  |  | 重新核对 | 1,653 |
+| 确定 | 25,777 | Astra | 18,766 |
+| 可能 | 294 | Kimi | 4,214 |
+| 无法确定 | 266 | DeepSeek | 1,705 |
+|  |  | 重新核对 | 1,652 |
 
-补看在已出网页上改了 **2,685 处**，其中采用或最终写法 430 处、定档 2,165 处、引文 90 处。一条可以改几项，按说法去重共 **2,304 条**。只加说明、复核未改、总结里的跨集核对另记。
+补看在已出网页上改了 **2,701 处**，其中采用或最终写法 436 处、定档 2,175 处、引文 90 处。一条可以改几项，按说法去重共 **2,318 条**。只加说明、复核未改、总结里的跨集核对另记。
 
 另收录 7,220 条分块领悟、1,463 张分块示意图和 110 张总结图。各集分项见[统计数据](数据/统计.json)。
 
