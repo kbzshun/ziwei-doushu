@@ -999,7 +999,7 @@ export default function InsightPanel({ insight, chart, selectedPalace, onExport,
     chart?.palaces.find(p => normalizePalaceName(p.name) === normalizePalaceName(name));
 
   return (
-    <div className="card-glass relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
+    <div className="card-glass relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl">
       {/* 头部：分析 / 对话 */}
       <div className="flex flex-none flex-wrap items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid var(--bdr)' }}>
         <div className="flex gap-1.5">
@@ -1169,7 +1169,7 @@ export default function InsightPanel({ insight, chart, selectedPalace, onExport,
       )}
 
       {/* 当前节内容 */}
-      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
         {/* 免费版点击盘面宫位时展示非阻断本地宫位速览卡 */}
         {mode === 'analysis' && !pro && selectedPalace && (
           <div

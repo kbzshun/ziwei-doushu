@@ -329,6 +329,7 @@ export default function ChartWorkspace({
             overlayStarHua={overlay.starHua}
             overlayLabel={overlay.badge}
             nameOverrides={nameOverrides}
+            shierShenAnchor={overlay.branch}
             onResetSelection={resetToNatal}
             onPalaceSelect={setSelectedPalace}
             onStarSelect={(star, palace) => setSelectedStar({ star, palace })}

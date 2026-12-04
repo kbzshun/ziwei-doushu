@@ -1,7 +1,8 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
-import { BRANCHES } from '@/lib/ziwei/constants';
+import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
+import { boshiShenName, jiangQianShenName, suiQianShenName } from '@/lib/ziwei/shier-shen';
 import PalaceCell from './PalaceCell';
 import type { TimeView } from './TimeNav';
 
@@ -19,6 +20,8 @@ interface ChartBoardProps {
   overlayLabel?: string;
   /** 运限宫名覆盖：地支 → 「大限官禄宫」 */
   nameOverrides?: Record<number, string>;
+  /** 十二神煞锚点地支（岁前 / 将前）；缺省按生年支 */
+  shierShenAnchor?: number | null;
   /** 点中宫：清除选中、回到本命 */
   onResetSelection?: () => void;
   onStarSelect?: (star: Star, palace: Palace) => void;
@@ -62,6 +65,7 @@ export default function ChartBoard({
   overlayStarHua,
   overlayLabel,
   nameOverrides,
+  shierShenAnchor,
   onResetSelection,
   onStarSelect,
   onPalaceSelect,
@@ -83,6 +87,9 @@ export default function ChartBoard({
   const mingPalace = palaceMap[chart.mingGongBranch];
 
   const overlayData = overlayStarHua && Object.keys(overlayStarHua).length > 0 ? overlayStarHua : undefined;
+
+  // 十二神煞只在展示层计算：岁前 / 将前锚定当前运限命宫支，博士固定按生年干与性别。
+  const shierShenAnchorBranch = shierShenAnchor ?? chart.lunarInfo.yearBranch;
 
   return (
     <div className="w-full select-none">
@@ -143,6 +150,11 @@ export default function ChartBoard({
               <div key={branch} style={{ gridRow: row, gridColumn: col, background: 'var(--bg-card)' }}>
                 <PalaceCell
                   palace={palace}
+                  shierShen={{
+                    boshi: boshiShenName(chart.lunarInfo.yearStem, chart.birthInfo.gender, branch),
+                    jiangQian: jiangQianShenName(shierShenAnchorBranch, branch),
+                    suiQian: suiQianShenName(shierShenAnchorBranch, branch),
+                  }}
                   onClick={() => handlePalaceClick(branch)}
                   onStarClick={(star) => onStarSelect?.(star, palace)}
                   isSelected={selectedBranch === branch}

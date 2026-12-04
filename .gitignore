@@ -20,3 +20,6 @@ tools/voucher/orders.csv
 
 # Netlify CLI 本地构建/链接状态（产物与站点 ID，勿提交）
 .netlify/
+
+# 紫微斗数开源数据集（Releases 附件，308 MB，离线语料，勿提交）
+data/

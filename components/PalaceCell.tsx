@@ -4,8 +4,15 @@ import type { Palace, Star } from '@/lib/ziwei/types';
 import { STEMS, BRANCHES } from '@/lib/ziwei/constants';
 import clsx from 'clsx';
 
+interface ShierShenDisplay {
+  boshi: string;
+  jiangQian: string;
+  suiQian: string;
+}
+
 interface PalaceCellProps {
   palace: Palace;
+  shierShen?: ShierShenDisplay;
   onClick?: () => void;
   onStarClick?: (star: Star) => void;
   isSelected?: boolean;
@@ -75,13 +82,14 @@ function StarColumn({
     <div className="flex flex-col items-center">
       <div
         className={clsx(
-          'flex cursor-pointer flex-col items-center leading-[1.08] tracking-tight transition-opacity hover:opacity-75',
+          'flex cursor-pointer items-center leading-[1.08] tracking-tight transition-opacity hover:opacity-75',
           isMajor ? 'text-[15px] font-bold' : 'text-[13.5px] font-semibold',
         )}
         style={{ color }}
         onClick={(e) => { e.stopPropagation(); onStarClick?.(star); }}
       >
-        {star.name.split('').map((ch, i) => <span key={i}>{ch}</span>)}
+        {/* 竖排用 writing-mode，保持星名是单个文本节点，便于朗读与检索 */}
+        <span style={{ writingMode: 'vertical-rl' }}>{star.name}</span>
       </div>
       {star.brightnessRaw && (
         <span
@@ -110,7 +118,7 @@ function StarColumn({
 
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, isYunxian, delay = 0,
-  overlayStarSiHua, overlayLabel, onSiHuaClick, nameOverride,
+  overlayStarSiHua, overlayLabel, onSiHuaClick, nameOverride, shierShen,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
@@ -161,7 +169,12 @@ export default function PalaceCell({
           className="flex max-w-[56%] flex-wrap gap-x-1.5 gap-y-0.5 text-[10.5px] leading-[1.3]"
           style={{ color: 'var(--tx-2)' }}
         >
-          {tiny.map(s => <span key={s.name}>{s.name}</span>)}
+          {tiny.map(s => (
+            <span key={s.name} className="inline-flex items-center">
+              {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}
+              {s.siHua && <SiHuaBadge siHua={s.siHua} />}
+            </span>
+          ))}
         </div>
 
         <div className="shrink-0 text-right leading-[1.3]">
@@ -202,6 +215,18 @@ export default function PalaceCell({
           </div>
         </div>
       </div>
+
+      {/* 宫底左下角竖排：博士、将前、岁前；三组数据均由 ChartBoard 按当前视图计算。 */}
+      {shierShen && (
+        <div
+          className="flex flex-col items-start mt-1 pt-0.5 text-[8px] leading-tight"
+          style={{ borderTop: '1px dashed var(--t-border)', color: 'var(--t-faint)' }}
+        >
+          <span data-shier-shen="boshi" className="text-violet-500/70">{shierShen.boshi}</span>
+          <span data-shier-shen="jiangQian">{shierShen.jiangQian}</span>
+          <span data-shier-shen="suiQian">{shierShen.suiQian}</span>
+        </div>
+      )}
 
     </motion.div>
   );
