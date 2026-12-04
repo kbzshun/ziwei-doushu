@@ -11,6 +11,7 @@
 | `docs/contributing/` | **本分支自己**的协作规范（提交信息格式） | 自己 |
 | `docs/deploy/` | 本地 / 内网部署手册 | 自己 |
 | `docs/tianji-ziwei/` | 倪师《天纪·紫微斗数》原话逐讲 + `entries.jsonl` + 该目录的 README | 查排盘口径的出处 |
+| `docs/dataset-attribution.md` | 数据集署名、版本、下载校验与口径差异 | 引用数据集、确认版本 |
 | `lib/`、`tools/voucher/`、`public/` 里的 README | 各自目录的专项说明 | 改那个目录的人 |
 | `.github/` | CI、issue/PR 模板、Copilot 约定与技能 | 平台 + Copilot |
 
@@ -26,4 +27,5 @@
 - 本地 / 内网部署 → [`deploy/本地部署手册.md`](./deploy/本地部署手册.md)
 - 提交代码前看格式 → [`contributing/commit-convention.md`](./contributing/commit-convention.md)
 - 排盘口径要找出处 → [`tianji-ziwei/entries.jsonl`](./tianji-ziwei/entries.jsonl)
+- 引用数据集或确认版本 → [`dataset-attribution.md`](./dataset-attribution.md)
 - 让 Copilot 按项目规则干活 → 根 `.github/copilot-instructions.md`
