@@ -24,6 +24,35 @@
 
 解读里引用的倪海厦《天纪》原话**不在**数据集授权范围内，按 [tianji-ziwei/LICENSE.md](./tianji-ziwei/LICENSE.md) 的 CC BY-NC-SA 4.0 处理。
 
+## 如何判定本地数据集是否最新
+
+每次准备同步上游前跑这三步，**三步全一致就不用重下 161 MB**。
+
+```bash
+# 1. 上游最新 release 是哪个 tag（看哪个标了 Latest）
+gh release list --repo Renhuai123/ziwei-doushu --limit 5
+
+# 2. 本地数据集自己声明的版本
+jq -r '.releaseTag, .contentVersion, .engineCommit' data/ziwei-v4/MANIFEST.json
+
+# 3. 本体是否被改过、是否残缺：本地 sha256 必须等于远端 asset digest
+sha256sum data/ziwei-v4/MANIFEST.json
+gh api repos/Renhuai123/ziwei-doushu/releases/tags/<tag> \
+  --jq '.assets[]|select(.name=="MANIFEST.json")|.digest'
+```
+
+2026-12-04 实测结果：
+
+| 步 | 结果 |
+|:--|:--|
+| 上游 Latest | `v4.0-13d`（2026-10-15），**没有 v5** |
+| 本地 `releaseTag` | `v4.0-13d` |
+| 本地 `contentVersion` | `ca268829f7a9` |
+| 本地 `MANIFEST.json` SHA256 | `770c64da335edfe01f9ca6a7536cc083e416a1b481782c662b6b1dcebf4fa866` |
+| 远端 asset digest | `sha256:770c64da…4fa866` —— **一致** |
+
+结论：本地即最新，无需重新下载。对不上时才走下节流程。
+
 ## 下载与校验
 
 ```bash

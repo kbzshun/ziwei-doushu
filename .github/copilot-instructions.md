@@ -14,7 +14,7 @@ git fetch upstream && git log --oneline HEAD..upstream/main   # 上游多了什�
 git log --oneline upstream/main..HEAD                        # 自己比上游多了什么
 ```
 
-上游 `main` 领先 `work` 的提交不要丢。上游持续在动引擎（格局四化、真太阳时入口、十二神展示层等），合并后**排盘结果会变**，必须跑全量 `npm test`。截至 2026-11-26，上游 `main` = `a857a4f`，领先 `work` 39 个提交，`work` 领先上游 48 个。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游；`git pull` 只会从自己的 fork 拉，拉不到上游。
+上游 `main` 领先 `work` 的提交不要丢。上游持续在动引擎（格局四化、真太阳时入口、十二神展示层等），合并后**排盘结果会变**，必须跑全量 `npm test`。截至 2026-12-04，上游 `main` = `7008655`，已完全追平（`0 81`，`work` 领先上游 81 个提交）。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游；`git pull` 只会从自己的 fork 拉，拉不到上游。
 
 ## 目录地图
 
@@ -56,6 +56,43 @@ npm run deploy                              # 构建 + 直接发生产（仅在�
 **发布固定四段式：本地验证 → 草稿验证 → 草稿冒烟 → 再生产**，不跳步。原因是 production deploy 是唯一花 credits 的动作（15 credits/次），deploy-preview 免费且产物逐字节一致；失败重试放在草稿阶段成本为 0。免费套餐 300 credits/账期 ÷ 15 ≈ 20 次/月。完整清单见 [`.github/skills/local-build-deploy/SKILL.md`](skills/local-build-deploy/SKILL.md)，部署规则见 [`.github/instructions/ziwei-doushu-deploy.instructions.md`](instructions/ziwei-doushu-deploy.instructions.md)。**`git push` 不会触发线上构建**，站点已关闭云端构建。
 
 改完至少跑 `npm run typecheck` + 受影响的那个回归用例；**凡改动排盘结果的，必须跑全量 `npm test`**。
+
+## 版本基线（同步上游前先核对）
+
+本仓库跟随上游 `Renhuai123/ziwei-doushu`，**代码**与**数据集**是两条独立的版本线，不要混为一谈。
+
+| 线 | 锚点 | 查询方式 |
+|---|---|---|
+| 代码 | 上游 `origin/main` head | `git rev-list --left-right --count upstream/main...HEAD` |
+| 数据集 | `data/ziwei-v4/MANIFEST.json` 的 `releaseTag` / `contentVersion` | `jq -r '.releaseTag,.contentVersion' data/ziwei-v4/MANIFEST.json` |
+
+**最近一次核对（2026-12-04）**：上游 head `7008655`，追平状态 `0 81`；数据集 `v4.0-13d` / `contentVersion=ca268829f7a9` / `engineCommit=c25dd495` / `MANIFEST.json` SHA256 `770c64da…66`，与 Release asset `digest` 逐字节一致。
+
+### 判定「本地数据集是不是最新」三步法
+
+```bash
+# 1. 上游最新 release 是哪个 tag
+gh release list --repo Renhuai123/ziwei-doushu --limit 5
+
+# 2. 本地数据集声明的版本
+jq -r '.releaseTag, .contentVersion, .engineCommit' data/ziwei-v4/MANIFEST.json
+
+# 3. 本体是否被改过：本地 sha256 vs 远端 asset digest（必须一致）
+sha256sum data/ziwei-v4/MANIFEST.json
+gh api repos/Renhuai123/ziwei-doushu/releases/tags/<tag> \
+  --jq '.assets[]|select(.name=="MANIFEST.json")|.digest'
+```
+
+三步全一致 = 已是最新，**不要重下 161 MB**。任何一步对不上才按 [`docs/dataset-attribution.md`](../docs/dataset-attribution.md) 的 `gh release download` + `sha256sum -c SHA256SUMS.txt`（期望 77/77 OK）重新拉取。
+
+### 三条必须记住的边界
+
+1. **数据集不在 git 里**，落在 `data/ziwei-v4/`（已 gitignore），是**离线语料不是运行时依赖** —— `lib/` 里没有任何代码读它。
+2. **v4 按旧亮度口径（现代修正 v2）生成**，`ccb409c` 之后默认亮度已改为《斗数全书》，所以同一张盘的亮度字可能与数据集不同；引用数据集内容时以数据集口径为准，不要拿当前引擎「纠正」它。
+3. **数据集的许可要求保留署名**（CC BY 4.0，作者：王多鱼AI）。页脚署名文案已改为 v4.0，改动这三处要保留 `勿删除` 注释：`app/page.tsx`、`app/library/page.tsx`、`app/knowledge/[star]/[topic]/page.tsx`。
+
+`docs/tianji-ziwei/`（倪师原话）是 **CC BY-NC-SA 4.0**，比数据集严格，接入页面需加非商业说明。
+`research/` 与其 `docs/tianji-ziwei/` 目前**没有任何代码消费者**，站内检索只覆盖 `lib/classics/` 的 3 本书 75 段。
 
 ## 硬规则
 
