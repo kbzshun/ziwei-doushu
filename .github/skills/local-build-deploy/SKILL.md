@@ -53,6 +53,7 @@ deploy-preview 免费且产物完全一致。把「验证」全部前移到免�
 | 动作 | 消耗 | 说明 |
 |---|---|---|
 | **production deploy 成功** | **15 credits/次** | 唯一的高频大头。`draft:false` 或 `restoreSiteDeploy` 提升到生产都算一次 |
+| **同一天提升两次** | **2 × 15 = 30** | 每次 `--promote` 各算一次，**会累加**。同一会话里发两轮就是 30，不是 15 |
 | deploy-preview / branch deploy | **0** | 免费，可无限次试错 |
 | 失败的 deploy | **0** | 被 403 拒的不计费 |
 | 回滚到历史 production deploy | **0** | 官方明确不收费 |
@@ -84,9 +85,25 @@ npm run deploy:credits        # 等价：bash .github/skills/local-build-deploy/
 余额为 0 时直接走草稿，别等 403 才发现。
 
 > **不要相信 API 的 `capabilities.credits.used`**：它只统计**加购** credits，
-> 不累计套餐内配额（实测已因超额被 403 拒时该字段仍为 `0`）。
-> 脚本因此以 deploy 历史为准推算：`ready && context=production` 计 15，其余计 0。
-> 带宽/Functions 也会消耗额度，脚本未计入，所以**实际剩余可能比显示更少**。
+> 不累计套餐内配额（实测已因超额被 403 拒时该字段仍为 `0`）。Netlify 也**没有**
+> credits 余额端点（`/usage`、`/billing`、`/credits`、`/metered_usage`… 全 404；
+> 审计日志要付费套餐），所以只能用 deploy 历史推算：**本账期内 `published_at` 非空的
+> deploy 数 × 15**。带宽/Functions 也会消耗额度，所以**实际剩余可能比显示更少**。
+
+#### 判定口径的两个必须（算错过一次，别改回去）
+
+本项目走「传预览 → `restoreSiteDeploy` 提升生产」，由此推出两条硬约束：
+
+1. **必须按 `published_at` 过滤，不能按 `context`。** 本项目的 deploy **即便上了生产，
+>   `context` 也恒为 `deploy-preview`**（因为从不走 `--prod`，只上传 preview 再提升）。
+>   按 `context === "production"` 过滤会**恒命中 0**，脚本永远虚报「已用 0 / 剩余满额」。
+>   这个 bug 真实发生过：界面已经扣到 270 了，脚本还报「剩余 300 ≈ 还能发 20 次」。
+2. **必须按 `published_at` 而非 `created_at`。** 提升一笔几天前建的旧草稿时，
+>   那 15 credits 算在**提升那天**所在账期，不在创建那天。本账期实测就是：
+>   按 `created_at` 只有 1 笔、按 `published_at` 有 2 笔，差额正是「12-04 建、12-07 提升」那笔。
+
+**发布前自己核对一次**：脚本列出的发布笔数与 commit 标题，要和「你这次会话里做过几次
+`--promote` / `npm run deploy`」对得上。对不上就是口径又错了，别当它是可信证据。
 
 ## 四、步骤 0 · 定盘 + 查 credits
 

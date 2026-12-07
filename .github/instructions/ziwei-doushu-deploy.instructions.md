@@ -108,12 +108,19 @@ description: "Use when working in kbzshun/ziwei-doushu at /e/ai/projects/ziwei-d
 npm run deploy:credits    # bash .github/skills/local-build-deploy/scripts/credits.sh
 ```
 
-脚本以 **deploy 历史**为准推算本账期用量（`ready` 且 `context=production` 计 15，其余计 0），
+脚本以 **deploy 历史**为准推算本账期用量（**本账期内 `published_at` 非空的 deploy** 计 15，其余计 0），
 输出已达用量、剩余 credits 和**还能发几次生产部署**。
 
 > **不要相信 API 的 `capabilities.credits.used`** —— 它只统计加购 credits，不含套餐配额；
 > 实测已因超额被 403 拒时该字段仍为 `0`。也不要相信 `usages_exceeded` 为空代表还有额度。
 > 实际余额只能按 deploy 历史推算；带宽/Functions 也会消耗额度，故真实剩余可能更少。
+>
+> **判定口径必须按 `published_at`，不能按 `context`**：本项目「传预览 → `restoreSiteDeploy` 提升」
+> 的发布路径，使 deploy 的 `context` **即便上了生产也恒为 `deploy-preview`**（从不走 `--prod`）。
+> 按 `context === "production"` 过滤会恒命中 0，令脚本系统性虚报「已用 0 / 剩余满额」——
+> 曾因此把界面已扣到 270 当成「还剩 300」。也不能按 `created_at`：提升几天前建的旧草稿时，
+> 该 15 credits 记在**提升那天**所在账期（实测本账期按 `created_at` 只 1 笔、按 `published_at` 有 2 笔）。
+> **每次 `--promote` 各计 15，同一会话发两轮就是 30，不是 15。**
 
 ## 发布流程（固定四段式：本地验证 → 草稿验证 → 冒烟 → 再生产）
 

@@ -10,11 +10,18 @@
 # 为什么不能只看 API 的 credits.used：
 #   GET /api/v1/accounts/{slug} 的 capabilities.credits.used 只反映「加购 credits」，
 #   不累计套餐内配额（实测已因超额被拒时该字段仍为 0）。
-#   所以本脚本以 deploy 历史为准推算：
-#     ready 且 context=production  → 15 credits/次（Netlify 官方费率）
-#     deploy-preview / branch      → 0 credits
-#     state=error                  → 0 credits（失败不计费）
-#   并用账户 plan_credits 作为总额度交叉验证。
+#   Netlify 也没有 credits 明细/余额端点（/usage、/billing、/credits、/metered_usage…
+#   全 404；审计日志要付费套餐）。所以只能用 deploy 历史推算。
+#
+# 计费口径（本脚本的核心，曾算错一次，别改回去）：
+#   一次「生产发布」= 某笔 deploy 被 publish，即 published_at 落进本账期 → 15 credits。
+#   必须按 published_at 过滤，**不能**按 context==="production" 过滤：
+#   本项目走「传预览(draft) → restoreSiteDeploy 提升为生产」，deploy 的 context
+#   即便上生产也恒为 "deploy-preview"（实测 4 笔已发布 deploy 全是）。按 context
+#   过滤会恒命中 0，脚本永远虚报「已用 0 / 剩余满额」——这正是踩过的坑。
+#   同理必须按 published_at 而非 created_at：提升 12-04 建的旧草稿，那 15 credits
+#   算在「提升那天」所在账期，不在创建那天。
+#   deploy-preview / 未发布 / 失败 → 0 credits。
 #
 # 本脚本只读，不消耗任何 credits。
 set -uo pipefail
@@ -84,22 +91,26 @@ try {
 // 3) deploy 历史（分页拉本次账期内全部）
 const from = acct.current_usage_period_start ? new Date(acct.current_usage_period_start) : null;
 const to = acct.next_usage_period_start ? new Date(acct.next_usage_period_start) : null;
+// 只能逐页拉全量：早先按 created_at 提前退出会漏掉「建得早、本账期才被提升」的发布
 let all = [];
 for (let page = 1; page <= 20; page++) {
   const batch = await api(`/sites/${siteId}/deploys?per_page=100&page=${page}`);
   if (!Array.isArray(batch) || batch.length === 0) break;
   all = all.concat(batch);
-  const oldest = new Date(batch[batch.length - 1].created_at);
-  if (oldest < from || batch.length < 100) break;
+  if (batch.length < 100) break;
 }
-// 站点历史只覆盖本站点；账户下若有其他站点，实际用量会更高
-const inPeriod = from && to ? all.filter((d) => { const c = new Date(d.created_at); return c >= from && c < to; }) : all;
+const inWin = (iso) => {
+  if (!from || !to) return true;
+  const t = new Date(iso);
+  return t >= from && t < to;
+};
 
-const prodReady = inPeriod.filter((d) => d.context === "production" && d.state === "ready");
-const preview = inPeriod.filter((d) => d.state === "ready" && d.context !== "production");
-const failed = inPeriod.filter((d) => d.state === "error");
+// 计费项：本账期内被 publish 的 deploy（见文件头「计费口径」）
+const published = all.filter((d) => d.published_at && inWin(d.published_at));
+const createdInPeriod = all.filter((d) => inWin(d.created_at));
+const failed = all.filter((d) => d.state === "error" && inWin(d.created_at));
 
-const prodCredits = prodReady.length * 15;
+const prodCredits = published.length * 15;
 const remaining = Math.max(0, planCredits - prodCredits);
 const deployLeft = Math.floor(remaining / 15);
 
@@ -115,11 +126,18 @@ out("");
 out(`API 报告值  : included=${capIncl ?? "-"}  used=${capUsed ?? "-"}`);
 out(`  ${C.dim}↑ used 只统计加购 credits，不含套餐配额，别直接当已用量看${C.off}`);
 out("");
-out("---- 本账期 deploy 历史（本站点）----");
-out(`  production 且成功 : ${pad(prodReady.length, 3)} 次 × 15 = ${prodCredits} credits`);
-out(`  预览/分支 deploy  : ${pad(preview.length, 3)} 次 ×  0 = 0 credits`);
+out("---- 本账期生产发布（本站点，按 published_at 统计）----");
+if (published.length === 0) {
+  out(`  ${C.dim}（本账期还没有任何 deploy 被提升为生产）${C.off}`);
+} else {
+  for (const d of published.slice().sort((a, b) => a.published_at.localeCompare(b.published_at))) {
+    out(`  ${fmt(d.published_at)}  ${pad(d.id, 28)} ${pad(d.title ?? "-", 20)} ${C.dim}${d.context}${C.off}`);
+  }
+}
+out("");
+out(`  生产发布          : ${pad(published.length, 3)} 次 × 15 = ${prodCredits} credits`);
+out(`  本账期新建 deploy : ${pad(createdInPeriod.length, 3)} 次（含未提升的草稿，不计费）`);
 out(`  失败 deploy       : ${pad(failed.length, 3)} 次 ×  0 = 0 credits`);
-out(`  合计 deploy       : ${pad(inPeriod.length, 3)} 次`);
 out("");
 out("---- 结论 ----");
 if (remaining <= 0) {
@@ -134,8 +152,9 @@ if (acct.usages_exceeded?.length) out(`  ${C.red}已超额项：${acct.usages_ex
 if (acct.sites_with_usage_exceeded?.length) out(`  ${C.red}超额站点：${acct.sites_with_usage_exceeded.join(", ")}${C.off}`);
 out(`  自动充值 : ${acct.auto_topup_enabled ? "已开" : "未开"}`);
 out("");
-out(`${C.dim}说明：15 credits/次 是 Netlify 官方 production deploy 费率；预览 deploy 免费。`);
-out(`带宽 20/GB、Web 请求 2/万次、Functions 10/GB-hour 也会消耗额度，本脚本未计入，故实际剩余可能更少。${C.off}`);
+out(`${C.dim}说明：按「本账期内被 publish 的 deploy 数 × 15」推算，未发布的草稿不计费。`);
+out(`带宽 20/GB、Web 请求 2/万次、Functions 10/GB-hour 也会消耗额度，本脚本未计入，故实际剩余可能更少。`);
+out(`界面显示的已用量若与此不符，以 https://app.netlify.com/teams/kbzshun/billing 为准（API 无余额端点）。${C.off}`);
 out("");
 ' 2>&1
 
