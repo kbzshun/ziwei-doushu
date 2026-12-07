@@ -14,7 +14,7 @@ git fetch upstream && git log --oneline HEAD..upstream/main   # 上游多了什�
 git log --oneline upstream/main..HEAD                        # 自己比上游多了什么
 ```
 
-上游 `main` 领先 `work` 的提交不要丢。上游持续在动引擎（格局四化、真太阳时入口、十二神展示层等），合并后**排盘结果会变**，必须跑全量 `npm test`。截至 2026-12-04，上游 `main` = `7008655`，已完全追平（`0 81`，`work` 领先上游 81 个提交）。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游；`git pull` 只会从自己的 fork 拉，拉不到上游。
+上游 `main` 领先 `work` 的提交不要丢。上游持续在动引擎（格局四化、真太阳时入口、十二神展示层等），合并后**排盘结果会变**，必须跑全量 `npm test`。截至 2026-12-07，上游 `main` = `85209225`，已完全追平（`0 84`，`work` 领先上游 84 个提交）。同步用 merge 或 rebase，**不要**用 `work` 覆盖 `main`，也不要反向强推上游；`git pull` 只会从自己的 fork 拉，拉不到上游。
 
 ## 目录地图
 
@@ -66,7 +66,7 @@ npm run deploy                              # 构建 + 直接发生产（仅在�
 | 代码 | 上游 `origin/main` head | `git rev-list --left-right --count upstream/main...HEAD` |
 | 数据集 | `data/ziwei-v4/MANIFEST.json` 的 `releaseTag` / `contentVersion` | `jq -r '.releaseTag,.contentVersion' data/ziwei-v4/MANIFEST.json` |
 
-**最近一次核对（2026-12-04）**：上游 head `7008655`，追平状态 `0 81`；数据集 `v4.0-13d` / `contentVersion=ca268829f7a9` / `engineCommit=c25dd495` / `MANIFEST.json` SHA256 `770c64da…66`，与 Release asset `digest` 逐字节一致。
+**最近一次核对（2026-12-07）**：上游 head `85209225`，追平状态 `0 84`；数据集 `v4.0-13d` / `contentVersion=ca268829f7a9` / `engineCommit=c25dd495` / `MANIFEST.json` SHA256 `770c64da…66`，与 Release asset `digest` 逐字节一致。
 
 ### 判定「本地数据集是不是最新」三步法
 
